@@ -13,6 +13,7 @@ import {
   loanSchema,
   pendingRequestListSchema,
   rejectRequestResultSchema,
+  returnLoanResultSchema,
   type AvailableCopy,
   type BorrowRequest,
   type CheckoutResult,
@@ -29,6 +30,8 @@ import {
   type PendingRequest,
   type RejectRequestBody,
   type RejectRequestResult,
+  type ReturnLoanBody,
+  type ReturnLoanResult,
 } from '@cpe334-group/shared';
 
 // An API error in the shared shape (SDS 5.3), with `fields` for validation errors.
@@ -197,6 +200,15 @@ export async function changeCopyStatus(
 export async function fetchActiveLoans(): Promise<CustodianLoan[]> {
   const response = await send('/api/custodian/loans', { method: 'GET' });
   return custodianLoansResponseSchema.parse(await response.json()).items;
+}
+
+// F-09 return a loan with a condition note (SDS 5.2).
+export async function returnLoan(id: number, body: ReturnLoanBody): Promise<ReturnLoanResult> {
+  const response = await send(`/api/custodian/loans/${id}/return`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return returnLoanResultSchema.parse(await response.json());
 }
 
 // F-02 catalog reads.
