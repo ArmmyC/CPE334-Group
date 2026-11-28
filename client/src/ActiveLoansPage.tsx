@@ -3,6 +3,7 @@ import { returnLoanBodySchema, type CustodianLoan } from '@cpe334-group/shared';
 import { ApiRequestError, fetchActiveLoans, returnLoan } from './api';
 import { useAuth } from './auth';
 import { formatDateTime } from './MyRequestsPage';
+import { OverdueBadge } from './OverdueBadge';
 import { errorMessage, useLoad } from './useLoad';
 
 // The return dialog (F-09). The note is required and the custodian can mark the copy damaged.
@@ -158,11 +159,31 @@ function ReturnDialog({
 export function ActiveLoansPage() {
   const [selected, setSelected] = useState<CustodianLoan | null>(null);
   const [notice, setNotice] = useState<{ kind: 'success' | 'warning'; text: string } | null>(null);
-  const { state, reload } = useLoad(fetchActiveLoans, 'custodian-loans');
+  // F-10: the filter stays on when the list reloads after a return or a retry.
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const { state, reload } = useLoad(
+    () => fetchActiveLoans(overdueOnly),
+    overdueOnly ? 'custodian-loans-overdue' : 'custodian-loans',
+  );
 
   return (
     <section>
       <h1 className="h3">Active loans</h1>
+      <div className="form-check mb-3">
+        <input
+          id="overdue-only"
+          type="checkbox"
+          className="form-check-input"
+          checked={overdueOnly}
+          onChange={(event) => {
+            setNotice(null);
+            setOverdueOnly(event.target.checked);
+          }}
+        />
+        <label htmlFor="overdue-only" className="form-check-label">
+          Overdue only
+        </label>
+      </div>
       {notice && (
         <div role="status" className={`alert alert-${notice.kind}`}>
           {notice.text}
@@ -178,7 +199,9 @@ export function ActiveLoansPage() {
         </div>
       )}
       {state.status === 'ready' && state.data.length === 0 && (
-        <p className="text-body-secondary">No active loans in your labs.</p>
+        <p className="text-body-secondary">
+          {overdueOnly ? 'No overdue loans in your labs.' : 'No active loans in your labs.'}
+        </p>
       )}
       {state.status === 'ready' && state.data.length > 0 && (
         <div className="table-responsive">
@@ -204,7 +227,10 @@ export function ActiveLoansPage() {
                   <td>{loan.lab.name}</td>
                   <td>{loan.assetTag}</td>
                   <td>{formatDateTime(loan.checkedOutAt)}</td>
-                  <td>{loan.dueDate}</td>
+                  <td>
+                    {loan.dueDate}
+                    {loan.overdue && <OverdueBadge />}
+                  </td>
                   <td>
                     <button
                       type="button"

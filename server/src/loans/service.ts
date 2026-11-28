@@ -3,6 +3,7 @@ import type { CustodianLoan, Loan, ReturnLoanBody, ReturnLoanResult } from '@cpe
 import type { Clock } from '../clock.js';
 import { HttpError } from '../http/errors.js';
 import { recordStatusChange } from '../history/service.js';
+import { bangkokToday, isOverdue } from './overdue.js';
 
 // SDS 2.5: the transaction waits up to 5 seconds for a pool connection and runs up to 10.
 const TRANSACTION_OPTIONS = { maxWait: 5000, timeout: 10000 };
@@ -12,6 +13,7 @@ const TRANSACTION_OPTIONS = { maxWait: 5000, timeout: 10000 };
 export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clock: Clock }) {
   return {
     async listOwn(borrowerId: number): Promise<Loan[]> {
+      const now = clock.now();
       const rows = await prisma.loan.findMany({
         where: { borrowerId },
         include: { copy: { include: { equipmentType: true } } },
@@ -25,16 +27,24 @@ export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clo
         // The due date is a calendar date (SDS 8), stored with no time.
         dueDate: row.dueDate.toISOString().slice(0, 10),
         status: row.status,
+        overdue: row.status === 'ACTIVE' && isOverdue(row.dueDate, now),
       }));
     },
 
     // F-05 (contract section 1.3). One query: the lab filter is part of the where clause, so a
     // loan in a lab the custodian is not assigned to (BR-15) is never read. A custodian with no
     // assignment matches nothing and gets an empty list.
-    async listActiveForCustodian(custodianId: number): Promise<CustodianLoan[]> {
+    // F-10: the overdue filter is part of the query, and the clock is read once so that the filter
+    // and the overdue fields agree.
+    async listActiveForCustodian(
+      custodianId: number,
+      { overdueOnly }: { overdueOnly: boolean },
+    ): Promise<CustodianLoan[]> {
+      const now = clock.now();
       const rows = await prisma.loan.findMany({
         where: {
           status: 'ACTIVE',
+          ...(overdueOnly && { dueDate: { lt: bangkokToday(now) } }),
           copy: { equipmentType: { lab: { assignments: { some: { custodianId } } } } },
         },
         select: {
@@ -62,6 +72,7 @@ export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clo
         checkedOutAt: row.checkedOutAt.toISOString(),
         dueDate: row.dueDate.toISOString().slice(0, 10),
         status: 'ACTIVE',
+        overdue: isOverdue(row.dueDate, now),
       }));
     },
 
