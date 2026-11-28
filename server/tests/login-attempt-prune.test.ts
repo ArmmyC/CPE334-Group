@@ -58,8 +58,8 @@ describe('TEST-HARDEN-03 login attempts older than the window are deleted (NFR-0
     const response = await logIn(app, borrower.email);
 
     expect(response.status).toBe(429);
-    // The 429 is refused before anything is written, and the old row is still pruned or kept
-    // without changing the count of recent rows.
+    // The 429 is thrown inside the transaction, so nothing is written and the delete of the old
+    // row is rolled back too. The count of recent rows does not change.
     const recent = await prisma.loginAttempt.count({ where: { attemptedAt: { gt: at(15) } } });
     expect(recent).toBe(10);
   });

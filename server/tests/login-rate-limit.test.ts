@@ -137,7 +137,7 @@ describe('TEST-F15-06 the 429 answer (AC-F15-06, NFR-06)', () => {
 describe('TEST-F15-08 the sliding window with staggered failures (AC-F15-03, NFR-06)', () => {
   it('counts the 10 most recent failures and unlocks when the 10th most recent is 15 minutes old', async () => {
     const { app, clock, borrower } = await setUp();
-    // 12 failures, one every minute: the lock starts at the 10th and the 11th and 12th are refused.
+    // 10 failures, one every minute. The next login is refused until the oldest one is 15 minutes old.
     for (let i = 0; i < 10; i += 1) {
       expect((await logIn(app, borrower.email, wrong)).status).toBe(401);
       clock.advance(MINUTE);

@@ -13,6 +13,7 @@ Sources: [SRS](../../srs.md) NFR-06; [System-Level SDS](../../system-sds.md) sec
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-22 | draft for owner | First contract, written before tests. Not yet reviewed by the teammate. |
 | 0.2 | 2026-11-29 | @ArmmyC | Handed over to @ArmmyC on 2026-11-29. Review of this contract came after its tests and code were written: the code was finished on 2026-11-22 and the PR #53 review points were given afterwards. Changes from that review: 1.4 now describes the deletion of attempts older than 15 minutes that the code already does (review point 7), and the transaction limits from SDS 2.5 (review point 8). Added TEST-F15-08, TEST-F15-09 and TEST-HARDEN-03, which were in the code but not in this table, and TEST-F15-10 for the transaction limits. |
+| 0.3 | 2026-11-29 | @ArmmyC | From @Bank848's review of #72 (points 3 to 5, not blocking): 1.4 says only a login that is not refused deletes old attempts, because a 429 rolls the delete back. 1.3 says what happens to the attempt if the lookup or password check throws. 1.2 names both migrations. The Definition of Done lists all tests. |
 
 ## 1. Feature-Level SDS
 
@@ -27,7 +28,7 @@ After 10 failed logins for one email within 15 minutes, every login for that ema
 | Rate limit | `server/src/auth/login-limit.ts` (new) | `loginLockSeconds(tx, email, now)`: counts failed attempts and returns the seconds until the lock ends, or null. `beginLoginAttempt(prisma, email, now)`: under an advisory lock for the email, checks the lock (429) and records the attempt as a failure. `markLoginSucceeded(prisma, attemptId, now)`. |
 | Session service | `server/src/auth/sessions.ts` | `logIn` calls `beginLoginAttempt` first, then checks the password, then marks the attempt as a success. A refused attempt is never recorded. |
 | Error | `server/src/http/errors.ts` | The 429 response uses the shared error shape with code `TOO_MANY_ATTEMPTS` and a `Retry-After` header in seconds. |
-| Migration | `server/prisma/migrations/<new>` | Adds table `login_attempt` (`id`, `email`, `attempted_at`, `succeeded`) and an index on (`email`, `attempted_at`) (SDS 3.2). |
+| Migration | `server/prisma/migrations/20261122020000_f15_login_rate_limit`, `server/prisma/migrations/20261123010000_login_attempt_pruning_index` | The first adds table `login_attempt` (`id`, `email`, `attempted_at`, `succeeded`) and an index on (`email`, `attempted_at`) (SDS 3.2). The second adds an index on `attempted_at` for the deletion of old attempts (1.4). |
 
 ### 1.3 Rules
 
@@ -37,11 +38,11 @@ After 10 failed logins for one email within 15 minutes, every login for that ema
 - A locked login returns 429 before the password is checked and before anything is recorded, so refused attempts do not extend the window.
 - A successful login records `succeeded = true`. Failures before it no longer count.
 - The time comes from the injected clock (SDS 8).
-- The check and the failure record are one transaction under `pg_advisory_xact_lock(hashtext(email))`, taken before the password is checked. A burst of parallel attempts for one email therefore gets exactly 10 through to the password check. The success update happens after the password check, outside that transaction.
+- The check and the failure record are one transaction under `pg_advisory_xact_lock(hashtext(email))`, taken before the password is checked. A burst of parallel attempts for one email therefore gets exactly 10 through to the password check. The success update happens after the password check, outside that transaction. If anything fails after the attempt is recorded and before the success update (the user lookup or the password check throws), the attempt stays recorded as a failure, even with a correct password. This errs on the safe side, and it takes 10 such failures to lock the email.
 
 ### 1.4 Data
 
-`login_attempt` has no foreign key, because attempts for unknown emails are recorded. An attempt older than 15 minutes can never change a lock, so it is deleted: each login, inside the transaction above, deletes up to 100 attempts older than `now - 15 minutes` for any email, oldest first. This keeps the table at about the size of the last 15 minutes of traffic with a bounded cost per login. The index `login_attempt(attempted_at)` (migration `20261123010000_login_attempt_pruning_index`) supports the delete. There is no audit view of old attempts.
+`login_attempt` has no foreign key, because attempts for unknown emails are recorded. An attempt older than 15 minutes can never change a lock, so it is deleted: each login that is not refused, inside the transaction above, deletes up to 100 attempts older than `now - 15 minutes` for any email, oldest first. A refused login (429) rolls the transaction back, so its delete is undone too. The table still cannot grow this way, because a refused login adds no row. This keeps the table at about the size of the last 15 minutes of traffic with a bounded cost per login. The index `login_attempt(attempted_at)` (migration `20261123010000_login_attempt_pruning_index`) supports the delete. There is no audit view of old attempts.
 
 Interactive transactions use `maxWait` 5000 ms and `timeout` 10000 ms, as in SDS 2.5. A timeout gives 503 `SERVICE_BUSY` and records nothing.
 
@@ -90,6 +91,6 @@ SR-02 (error shape). SR-04 does not add anything: the table is created by the mi
 ## 7. Definition of Done
 
 - Contract committed before tests, tests failing before implementation.
-- TEST-F15-01 to TEST-F15-07 executed and passing. Lint, format, build, existing tests pass. The migration applies.
+- TEST-F15-01 to TEST-F15-10 and TEST-HARDEN-03 executed and passing. Lint, format, build, existing tests pass. The migration applies.
 - The seeded smoke and E2E logins still pass. Each adds one `login_attempt` row, which is expected (SDS, smoke test row).
 - Teammate review and merge into `sprint-2` (pending).
