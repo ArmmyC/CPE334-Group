@@ -10,6 +10,7 @@ Issue: #3
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-04 | @ArmmyC | First System-Level SDS for teammate review. Includes fixes from an independent check against Part C, the SRS, the scaffold code, and the Lab 5 kit, and from the PR #10 review. |
 | 0.2 | 2026-11-06 | @ArmmyC | From the SR-03 work (#12): `P2002` reports columns, not the index name (2.5). The seed has no On loan sample until F-04, the smoke account's hash follows `SMOKE_PASSWORD`, and overlapping seed runs both finish (3.5). |
+| 0.3 | 2026-11-29 | @Bank848 | CR-L7-01: the `loan_period_days` check and its two descriptions change from 1 to 30 to 1 to 14. |
 
 ## 1. Purpose and scope
 

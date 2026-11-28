@@ -11,6 +11,7 @@ Issue: #2
 | 0.1 | 2026-11-04 | @ArmmyC | First inventory for teammate review: 19 features and 8 system responsibilities covering FR-01 to FR-21, BR-01 to BR-17, and NFR-01 to NFR-14. Includes fixes from an independent check against the SRS and Part B. |
 | 0.2 | 2026-11-07 | @ArmmyC | Section 3 records the contract Issues so far: #12 for SR-03 and #14 for F-01, SR-01, and SR-02. |
 | 0.3 | 2026-11-07 | @ArmmyC | Section 3 records #16 as the contract Issue for F-03. |
+| 0.4 | 2026-11-29 | @Bank848 | CR-L7-01: SR-03 loan periods are 1 to 14 days. |
 
 ## How to read this inventory
 

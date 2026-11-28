@@ -13,6 +13,7 @@ Sources: [SRS](../../srs.md) section 3 (FR-04, FR-05) and BR-16, [System-Level S
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-08 | @Bank848 | First contract, written before the tests (#22). |
 | 0.2 | 2026-11-13 | @ArmmyC | F-03 (#16, PR #17) places `RequestForm` in the request form slot, so the slot rows describe the form. |
+| 0.3 | 2026-11-29 | @Bank848 | CR-L7-01: `loanPeriodDays` is 1 to 14. |
 
 ## 1. Feature-Level SDS
 

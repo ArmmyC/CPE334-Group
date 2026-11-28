@@ -13,6 +13,7 @@ Issue: #1
 | 0.3 | 2026-11-03 | @ArmmyC | D-03 and D-05 to D-11 accepted by @ArmmyC. Q-01, Q-02, Q-03, and Q-06 resolved. Q-05 waits for the TA. Teammate review happens in the PR. |
 | 0.4 | 2026-11-04 | @ArmmyC | Fixes from the PR #6 review: D-03 and D-05 to D-11 set back to Proposed until both team members agree. FR-10 (borrower cancel) moved to Sprint 1, see D-12. |
 | 0.5 | 2026-11-04 | @ArmmyC | D-03 and D-05 to D-12 accepted by @ArmmyC and @Bank848 in the PR #6 review. Q-01 to Q-04 and Q-06 resolved. |
+| 0.6 | 2026-11-29 | @Bank848 | CR-L7-01: BR-05 allows loan periods of 1 to 14 days instead of 1 to 30. |
 
 ## 1. Stakeholder problem and context
 
@@ -107,7 +108,7 @@ In this document, "refused" means the system does not perform the action, change
 | BR-02 | Checkout is allowed only for a copy that is Available, belongs to the requested equipment type, and is in the same lab. Any other checkout is refused. | 1 |
 | BR-03 | A borrow request can be submitted only when the equipment type has at least one Available copy at that moment. Otherwise it is refused. | 1 |
 | BR-04 | For each equipment type, a borrower can have at most one Pending request or active loan at a time. A new request for a type the borrower already has Pending or on an active loan is refused. | 1 |
-| BR-05 | The due date of a loan is a calendar date in Asia/Bangkok: the checkout date in Asia/Bangkok plus the equipment type's loan period in days. The default loan period is 7 days. Allowed loan periods are 1 to 14 days (CR-L7-01; 1 to 30 before), enforced by a database constraint from Sprint 1 and by validation on the edit form from Sprint 2. | 1 |
+| BR-05 | The due date of a loan is a calendar date in Asia/Bangkok: the checkout date in Asia/Bangkok plus the equipment type's loan period in days. The default loan period is 7 days. Allowed loan periods are 1 to 14 days (CR-L7-01, 1 to 30 before), enforced by a database constraint from Sprint 1 and by validation on the edit form from Sprint 2. | 1 |
 | BR-06 | Request status changes are limited to Pending to Fulfilled (checkout), Pending to Rejected (custodian, reason required), and Pending to Cancelled (the requesting borrower). Fulfilled, Rejected, and Cancelled are final. Any other change is refused. | 1 (Fulfilled, Cancelled), 2 (Rejected) |
 | BR-07 | A loan can change only from Active to Returned, and a return can be recorded only once. | 2 |
 | BR-08 | Copy status changes are limited to the following. Available to On loan only by checkout. On loan to Available or In maintenance only by return. Available and In maintenance can switch both ways. Available or In maintenance to Retired. Retired is final. A custodian cannot retire a copy or put it in maintenance while it is On loan. | 1 (checkout, Available and In maintenance), 2 (return, Retired) |

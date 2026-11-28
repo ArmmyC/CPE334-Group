@@ -13,6 +13,7 @@ This file is the contract for the Sprint 1 system responsibilities (SR-xx). It h
 | 0.2 | 2026-11-07 | @ArmmyC | SR-01 and SR-02 sections, written with the F-01 contract before their tests (#14). |
 | 0.3 | 2026-11-07 | @ArmmyC | SR-04 and SR-07 sections, written before their checks are run (#19). |
 | 0.4 | 2026-11-13 | @ArmmyC | TEST-SR03-03 expected result: only a seeded borrower sees the catalog, and a seeded custodian gets 403, as F-02 specifies. Found when the check was recorded for the release. |
+| 0.5 | 2026-11-29 | @Bank848 | CR-L7-01 (#68): SR-03 boundaries change to 1 to 14 in the design, AC-SR03-02 and TEST-SR03-02. Adds AC-CR01-01, AC-CR01-02, TEST-CR01-01 and TEST-CR01-02. |
 
 ## SR-01 Authorization
 
@@ -112,6 +113,8 @@ Design: SDS sections 3.2 and 3.5
 | AC-SR03-02 | BR-05 | The database accepts loan periods of 1 and 14 days, refuses 0 and 15, and sets 7 days when none is given. |
 | AC-SR03-03 | NFR-09 | A fresh clone reaches the running app with seed data in at most 6 documented commands. |
 | AC-SR03-04 | BR-01, BR-04 | The database refuses a second active loan for one copy and a second Pending request for one borrower and type. It accepts a new one once the earlier loan is returned or the earlier request is no longer Pending. |
+| AC-CR01-01 | BR-05 | The CR-L7-01 migration lowers an existing type of 15 to 30 days to 14, leaves 1 to 14 as they are, and then refuses 15. |
+| AC-CR01-02 | BR-05 | An active loan created before the migration keeps its due date and stays active, while its type is lowered to 14. |
 
 ### Test specifications
 
@@ -123,6 +126,8 @@ All database integration tests run against the test database. Each test file sta
 | TEST-SR03-02 | AC-SR03-02 | Database integration | A lab exists | Insert equipment types with loan periods 1, 14, 0, and 15, and one without a loan period | 1 and 14 are stored. 0 and 15 fail the check constraint and store nothing. The one without a value has 7. |
 | TEST-SR03-03 | AC-SR03-03 | Manual, recorded for the release | A fresh clone with Docker running | Follow the README setup and run commands | The app opens on port 5190, a seeded borrower signs in and sees the seeded catalog, and a seeded custodian gets 403 from the catalog, because F-02 makes it borrower only. The count of commands is recorded and is at most 6. |
 | TEST-SR03-04 | AC-SR03-04 | Database integration | A borrower, a type, two copies, and requests to link the loans to | Insert a second `ACTIVE` loan for a copy that has one. Then mark the first loan `RETURNED` and insert again. Insert a second `PENDING` request for the same borrower and type. Then mark the first `CANCELLED` and insert again. | The second active loan and the second Pending request fail with unique violations. After the first record changes status, the new insert succeeds. A Pending request for another type or another borrower is never refused. |
+| TEST-CR01-01 | AC-CR01-01 | Database integration | The old check (1 to 30) is restored. Types with 1, 7, 14, 15, 21 and 30 days exist | Run the SQL of the CR-L7-01 migration, then insert a type with 15 days | The stored values are 1, 7, 14, 14, 14, 14. The insert fails on `equipment_type_loan_period_days_check`. |
+| TEST-CR01-02 | AC-CR01-02 | Database integration | The old check is restored. A type with 30 days has an active loan | Run the SQL of the CR-L7-01 migration | The loan keeps its due date and is still `ACTIVE`. The type has 14 days. |
 
 Supporting checks that have no AC of their own:
 
