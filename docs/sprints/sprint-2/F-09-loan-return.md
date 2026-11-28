@@ -1,7 +1,7 @@
 # F-09 Loan Return
 
 Product: Lab Equipment Borrowing System
-Issue: to confirm (not created yet)
+Issue: #56
 Owner: @ArmmyC (plan), drafted for the owner by Claude on 2026-11-22. Reviewer: teammate review pending.
 Requirements: FR-12, BR-07, BR-08 (return), BR-15, NFR-03
 Depends on: F-04 checkout (merged), F-07 history recording (merged)
@@ -13,6 +13,7 @@ Sources: [SRS](../../srs.md) FR-12, BR-07, BR-08; [System-Level SDS](../../syste
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-22 | draft for owner | First contract, written before tests. Not yet reviewed by the teammate. |
 | 0.2 | 2026-11-22 | draft for owner | Dropped the `returned_at` check constraint (existing tests create Returned loans directly). |
+| 0.3 | 2026-11-29 | Bank848 | Moved to its own branch from `sprint-2`. Adds the ended session (401) and unreadable success cases (SDS 4.2). The migration folder is renamed to `20261128000000_f09_loan_return` so it sorts after the merged F-08 migrations. The first tests and code were written on 2026-11-22, before any teammate review, so the review comes after them. |
 
 ## 1. Feature-Level SDS
 
@@ -59,7 +60,7 @@ The migration adds three nullable loan columns and a foreign key from `returned_
 | --- | --- |
 | Active loans | A "Return" button on each row opens a dialog with a required note field, a "Copy is damaged" checkbox, Cancel and "Confirm return". |
 | Success | The dialog closes, the message "Returned <asset tag>." appears and the row disappears. |
-| Errors | A field message under the note on 400. "This loan was already returned." on 409 and the list reloads. 404 shows "Loan not found." |
+| Errors | A field message under the note on 400. "This loan was already returned." on 409 and the list reloads. 404 shows "Loan not found." and the list reloads. A 401 checks the session again, so an ended session goes to the Log in page (SDS 4.2). A 200 whose body cannot be read closes the dialog, shows "The request went through, but the answer was unreadable. Reload to check." and reloads the list, because the return already happened. |
 
 ## 4. Acceptance criteria
 
@@ -84,6 +85,7 @@ The migration adds three nullable loan columns and a foreign key from `returned_
 | TEST-F09-05 | AC-F09-05 | API | An active loan | Return with no note, a blank note, a 501-character note | 400 with `fields.note` each. The loan is still ACTIVE. |
 | TEST-F09-06 | AC-F09-06 | API, DB | An active loan | Return, then a refused return of another lab's loan | Two history rows (LOAN and COPY) with the actor, none for the refused call |
 | TEST-F09-07 | AC-F09-07 | UI | Active loans page with one row | Open the dialog, submit empty, then a valid note. Stub a 409. | Field message. Success message and row removed. 409 message and reload. |
+| TEST-F09-08 | AC-F09-07 | UI | Active loans page with one row | Confirm a return when the session has ended (401), and when the 200 body is unreadable | The Log in page. The dialog closes, the unreadable message shows, and the list reloads. |
 
 ## 6. SR rules
 
@@ -92,5 +94,5 @@ SR-01 (the route is `CUSTODIAN`), SR-02 (error shape and UI states), SR-04 (the 
 ## 7. Definition of Done
 
 - Contract committed before tests, tests failing before implementation.
-- TEST-F09-01 to TEST-F09-07 executed and passing. Lint, format, build, existing tests pass. The migration applies on a fresh and an existing database.
+- TEST-F09-01 to TEST-F09-08 executed and passing. Lint, format, build, existing tests pass. The migration applies on a fresh and an existing database.
 - Teammate review and merge into `sprint-2` (pending).
