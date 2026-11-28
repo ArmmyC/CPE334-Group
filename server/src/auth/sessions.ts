@@ -3,6 +3,7 @@ import type { PrismaClient, User } from '@prisma/client';
 import type { CurrentUser } from '@cpe334-group/shared';
 import type { Clock } from '../clock.js';
 import { HttpError } from '../http/errors.js';
+import { beginLoginAttempt, markLoginSucceeded } from './login-limit.js';
 import { getDummyHash, verifyPassword } from './password.js';
 
 // Session lifecycle from SDS 7.2 (NFR-04).
@@ -36,7 +37,11 @@ export function createSessionService({ prisma, clock }: { prisma: PrismaClient; 
       password: string,
       previousToken?: string,
     ): Promise<{ token: string; user: CurrentUser }> {
-      const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+      const normalizedEmail = email.toLowerCase();
+      // F-15: the lock check and the failure record are one atomic step (NFR-06). It throws 429
+      // for a locked email before the password is checked.
+      const attemptId = await beginLoginAttempt(prisma, normalizedEmail, clock.now());
+      const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
       if (!user) {
         await verifyPassword(password, await getDummyHash());
         throw invalidCredentials();
@@ -46,6 +51,7 @@ export function createSessionService({ prisma, clock }: { prisma: PrismaClient; 
       }
 
       const now = clock.now();
+      await markLoginSucceeded(prisma, attemptId, now);
       await prisma.session.deleteMany({
         where: {
           userId: user.id,
