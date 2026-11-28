@@ -104,7 +104,7 @@ model EquipmentType {
   name           String
   category       String
   description    String
-  // BR-05: 1 to 30 days, enforced by a check constraint in the migration.
+  // BR-05: 1 to 14 days (CR-L7-01), enforced by a check constraint in the migration.
   loanPeriodDays Int    @default(7) @map("loan_period_days")
 
   lab      Lab             @relation(fields: [labId], references: [id], onDelete: Restrict)
@@ -138,6 +138,8 @@ model BorrowRequest {
   createdAt       DateTime      @map("created_at") @db.Timestamptz(3)
   decidedAt       DateTime?     @map("decided_at") @db.Timestamptz(3)
   decidedById     Int?          @map("decided_by_id")
+  // F-08: set only when the request is Rejected.
+  rejectionReason String?       @map("rejection_reason") @db.VarChar(500)
 
   borrower      User          @relation("RequestBorrower", fields: [borrowerId], references: [id], onDelete: Restrict)
   equipmentType EquipmentType @relation(fields: [equipmentTypeId], references: [id], onDelete: Restrict)
@@ -189,4 +191,17 @@ model StatusHistory {
   @@index([entityType, entityId])
   @@index([labId, createdAt])
   @@map("status_history")
+}
+
+// F-15: one row per login attempt that reached the password check (SDS 7.3). The email is stored
+// lower-case and has no foreign key, because attempts for unknown emails are recorded too.
+model LoginAttempt {
+  id          Int      @id @default(autoincrement())
+  email       String
+  attemptedAt DateTime @map("attempted_at") @db.Timestamptz(3)
+  succeeded   Boolean
+
+  @@index([email, attemptedAt])
+  @@index([attemptedAt])
+  @@map("login_attempt")
 }
