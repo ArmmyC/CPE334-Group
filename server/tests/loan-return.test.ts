@@ -68,8 +68,17 @@ describe('TEST-F09-01 a custodian returns an active loan (AC-F09-01, FR-12, BR-0
     const { app, custodian, borrower, typeA } = await setUp();
     const { loan, copy } = await activeLoan(typeA.id, borrower.id, custodian.id, 'A-1');
     const cookie = await signIn(app, custodian);
+    const borrowerCookie = await signIn(app, borrower);
+    const requestAgain = () =>
+      request(app)
+        .post('/api/requests')
+        .set('Cookie', borrowerCookie)
+        .send({ equipmentTypeId: typeA.id });
 
+    // BR-04: the active loan blocks a new request for this type.
+    const blocked = await requestAgain();
     const response = await returnLoan(app, cookie, loan.id, { note: '  Works fine.  ' });
+    const again = await requestAgain();
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
@@ -88,12 +97,8 @@ describe('TEST-F09-01 a custodian returns an active loan (AC-F09-01, FR-12, BR-0
     expect((await prisma.copy.findUniqueOrThrow({ where: { id: copy.id } })).status).toBe(
       'AVAILABLE',
     );
-    // BR-04: the borrower has no active loan of this type any more.
-    expect(
-      await prisma.loan.count({
-        where: { borrowerId: borrower.id, status: 'ACTIVE', copy: { equipmentTypeId: typeA.id } },
-      }),
-    ).toBe(0);
+    expect(blocked.status).toBe(409);
+    expect(again.status).toBe(201);
   });
 });
 
@@ -143,11 +148,11 @@ describe('TEST-F09-03 a loan is returned once (AC-F09-03, BR-07)', () => {
 
     expect(responses.filter((r) => r.status === 200)).toHaveLength(1);
     expect(responses.filter((r) => r.status === 409)).toHaveLength(9);
-    expect(
-      await prisma.statusHistory.count({
-        where: { entityType: 'LOAN', entityId: loan.id, newStatus: 'RETURNED' },
-      }),
-    ).toBe(1);
+    const rows = await prisma.statusHistory.findMany({ orderBy: { id: 'asc' } });
+    expect(rows.map((r) => [r.entityType, r.oldStatus, r.newStatus])).toEqual([
+      ['LOAN', 'ACTIVE', 'RETURNED'],
+      ['COPY', 'ON_LOAN', 'AVAILABLE'],
+    ]);
   });
 });
 

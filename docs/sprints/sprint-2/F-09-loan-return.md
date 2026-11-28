@@ -2,7 +2,7 @@
 
 Product: Lab Equipment Borrowing System
 Issue: #56
-Owner: @ArmmyC (plan), drafted for the owner by Claude on 2026-11-22. Reviewer: teammate review pending.
+Owner: @Bank848, taken over from the plan owner @ArmmyC (recorded 2026-11-29). Reviewer: @ArmmyC (PR #78).
 Requirements: FR-12, BR-07, BR-08 (return), BR-15, NFR-03
 Depends on: F-04 checkout (merged), F-07 history recording (merged)
 Sources: [SRS](../../srs.md) FR-12, BR-07, BR-08; [System-Level SDS](../../system-sds.md) sections 2.5, 3.2, 3.4, 5.2, 6.1
@@ -11,9 +11,10 @@ Sources: [SRS](../../srs.md) FR-12, BR-07, BR-08; [System-Level SDS](../../syste
 
 | Version | Date | Author | Change |
 | --- | --- | --- | --- |
-| 0.1 | 2026-11-22 | draft for owner | First contract, written before tests. Not yet reviewed by the teammate. |
-| 0.2 | 2026-11-22 | draft for owner | Dropped the `returned_at` check constraint (existing tests create Returned loans directly). |
+| 0.1 | 2026-11-22 | Bank848 with Claude | First contract, written before tests. Not yet reviewed by the teammate. |
+| 0.2 | 2026-11-22 | Bank848 with Claude | Dropped the `returned_at` check constraint (existing tests create Returned loans directly). |
 | 0.3 | 2026-11-29 | Bank848 | Moved to its own branch from `sprint-2`. Adds the ended session (401) and unreadable success cases (SDS 4.2). The migration folder is renamed to `20261128000000_f09_loan_return` so it sorts after the merged F-08 migrations. The first tests and code were written on 2026-11-22, before any teammate review, so the review comes after them. |
+| 0.4 | 2026-11-29 | Bank848 with Claude | PR #78 review: owner, reviewer and authors corrected. TEST-F09-01 and TEST-F09-03 now check what their expected results say. |
 
 ## 1. Feature-Level SDS
 
