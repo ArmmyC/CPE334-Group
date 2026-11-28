@@ -10,6 +10,7 @@ Issue: #3
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-04 | @ArmmyC | First System-Level SDS for teammate review. Includes fixes from an independent check against Part C, the SRS, the scaffold code, and the Lab 5 kit, and from the PR #10 review. |
 | 0.2 | 2026-11-06 | @ArmmyC | From the SR-03 work (#12): `P2002` reports columns, not the index name (2.5). The seed has no On loan sample until F-04, the smoke account's hash follows `SMOKE_PASSWORD`, and overlapping seed runs both finish (3.5). |
+| 0.3 | 2026-11-29 | @Bank848 | CR-L7-01: the `loan_period_days` check and its two descriptions change from 1 to 30 to 1 to 14. |
 
 ## 1. Purpose and scope
 
@@ -73,7 +74,7 @@ flowchart LR
 | BR-02 copy must be Available, of the requested type, in the same lab | Checkout reads the copy inside the transaction and compares type and status | Foreign keys from copy to type and type to lab |
 | BR-03 request needs an Available copy | Request service counts Available copies before inserting | None, because BR-17 lets the count change before checkout |
 | BR-04 one Pending request or active loan per type per borrower | Request service locks the borrower's `user` row, then checks both inside the transaction (section 2.5) | Partial unique index on `borrow_request(borrower_id, equipment_type_id) WHERE status = 'PENDING'` |
-| BR-05 loan period and due date | Checkout computes the due date (section 8) | Column default 7 and `CHECK (loan_period_days BETWEEN 1 AND 30)` |
+| BR-05 loan period and due date | Checkout computes the due date (section 8) | Column default 7 and `CHECK (loan_period_days BETWEEN 1 AND 14)` (CR-L7-01) |
 | BR-06, BR-07, BR-08 allowed status changes | A transition table per entity in the service, used by every state change | Conditional updates include the expected old status in the `WHERE` clause |
 | BR-12 unique asset tags | Service maps the violation to a 409 error (section 2.5) | Unique index on `copy(asset_tag)` |
 | BR-15, BR-16 access scope | Every query is filtered by the session user (section 6) | Ownership columns are `NOT NULL` foreign keys |
@@ -135,7 +136,7 @@ All tables use an integer identity primary key `id`, and timestamps are `timesta
 | `session` | `user_id`, `token_hash`, `created_at`, `last_used_at`, `expires_at` | `token_hash` unique. `expires_at` is `created_at` plus 24 hours. Deleted on logout. See section 7. |
 | `lab` | `name` | `name` unique |
 | `lab_assignment` | `lab_id`, `custodian_id` | Primary key (`lab_id`, `custodian_id`). The service only assigns users with role `CUSTODIAN`. |
-| `equipment_type` | `lab_id`, `name`, `category`, `description`, `loan_period_days` | Unique (`lab_id`, `name`). `loan_period_days` default 7, check 1 to 30 (BR-05). |
+| `equipment_type` | `lab_id`, `name`, `category`, `description`, `loan_period_days` | Unique (`lab_id`, `name`). `loan_period_days` default 7, check 1 to 14 (BR-05, CR-L7-01). |
 | `copy` | `equipment_type_id`, `asset_tag`, `status` (`AVAILABLE`, `ON_LOAN`, `IN_MAINTENANCE`, `RETIRED`) | `asset_tag` unique (BR-12). The lab of a copy is the lab of its type, so a copy cannot be in a different lab from its type. |
 | `borrow_request` | `borrower_id`, `equipment_type_id`, `purpose` (optional, up to 500 characters), `status` (`PENDING`, `FULFILLED`, `REJECTED`, `CANCELLED`), `rejection_reason` (Sprint 2), `created_at`, `decided_at`, `decided_by_id` | Partial unique index for BR-04. `rejection_reason` is required when status is `REJECTED` (check constraint, Sprint 2). |
 | `loan` | `request_id`, `copy_id`, `borrower_id`, `checked_out_at`, `checked_out_by_id`, `due_date` (`date`), `status` (`ACTIVE`, `RETURNED`), `returned_at`, `returned_by_id`, `return_note` (Sprint 2), `renewed_at` (Sprint 3) | `request_id` unique, so a request has at most one loan. Partial unique index for BR-01. `due_date` is a calendar date, not a timestamp (section 8). |
@@ -417,7 +418,7 @@ flowchart LR
 | Migrations | A Cloud Run job runs `prisma migrate deploy` and the seed before the service is updated. `prisma` is a runtime dependency for this reason. |
 | Secrets | `DATABASE_URL`, `SEED_USER_PASSWORD`, and `SMOKE_PASSWORD` in Secret Manager. The runtime service account can read only `DATABASE_URL` and connect to Cloud SQL. The migration job's account can also read the two seed passwords, and the deploy account can read `SMOKE_PASSWORD` for the smoke step. |
 | Pipeline | CI runs on every pull request into the sprint staging branch and `main`, and a failing check blocks the merge (NFR-11). A merge into `main` starts the deploy workflow, which waits for a manual approval on the `demo` environment, then builds, pushes, migrates, deploys by image digest, and runs a read-only smoke test. |
-| Smoke test | Read-only checks after each deploy: `GET /api/health`, `GET /api/ready`, `GET /` (the SPA), then a login as a dedicated smoke borrower (`SMOKE_EMAIL`, `SMOKE_PASSWORD`), `GET /api/equipment-types`, and logout. It never uses a custodian account and changes no business data. Login adds a `session` row that logout deletes, and from Sprint 2 a `login_attempt` row. These rows are expected. |
+| Smoke test | Read-only checks after each deploy: `GET /api/health`, `GET /api/ready`, `GET /` (the SPA), then a login as a dedicated smoke borrower (`SMOKE_EMAIL`, `SMOKE_PASSWORD`), `GET /api/equipment-types`, and logout. It never uses a custodian account and changes no business data. Login adds a `session` row that logout deletes, and from Sprint 2 a `login_attempt` row. These rows are expected. The `login_attempt` row is deleted by a later login once it is older than 15 minutes (F-15 contract 1.4). |
 | Release identity | The image tag is the full commit SHA, and the run summary records the tag, digest, and URL, so the running revision maps to one commit. |
 | Rollback | Redeploy the image of an earlier release with a manual `gcloud run deploy` command (in `docs/labs/lab-05/deployment.md`), which also sets the `git-sha` label. `deploy.yml` runs only on a push to `main`, so it is not used for a rollback. Migrations are additive, so an older image still works. |
 | Durability | All state, sessions included, is in Cloud SQL. Nothing is written to the container disk (NFR-10). |
