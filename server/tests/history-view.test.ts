@@ -238,6 +238,39 @@ describe('TEST-F14-04 paging (AC-F14-04)', () => {
   });
 });
 
+describe('TEST-F14-04 the cursor (AC-F14-04, BR-15)', () => {
+  it('gives an empty last page for a beforeId that is unknown, in another lab, or filtered out', async () => {
+    const { app, custodian, labA, labB, cookie } = await setUp();
+    const base = { actorId: custodian.id, oldStatus: null, newStatus: 'AVAILABLE' };
+    const own = await entry({
+      ...base,
+      entityType: 'COPY',
+      entityId: 1,
+      labId: labA.id,
+      createdAt: at(1),
+    });
+    await entry({ ...base, entityType: 'COPY', entityId: 2, labId: labA.id, createdAt: at(0) });
+    const other = await entry({
+      ...base,
+      entityType: 'COPY',
+      entityId: 3,
+      labId: labB.id,
+      createdAt: at(2),
+    });
+
+    expect((await get(app, cookie, `?beforeId=${own.id}`)).body.items).toHaveLength(1);
+    for (const query of [
+      `?beforeId=${other.id + 1000}`,
+      `?beforeId=${other.id}`,
+      `?entityType=LOAN&beforeId=${own.id}`,
+    ]) {
+      const response = await get(app, cookie, query);
+      expect(response.status, query).toBe(200);
+      expect(response.body, query).toEqual({ items: [], nextBeforeId: null });
+    }
+  });
+});
+
 describe('TEST-F14-05 access (AC-F14-06, SR-01)', () => {
   it('gives a borrower 403 and no session 401', async () => {
     const { app, borrower } = await setUp();

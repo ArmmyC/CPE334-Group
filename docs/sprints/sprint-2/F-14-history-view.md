@@ -1,8 +1,8 @@
 # F-14 Status History View
 
 Product: Lab Equipment Borrowing System
-Issue: to confirm (not created yet)
-Owner: @Bank848 (plan), drafted for the owner by Claude on 2026-11-22. Reviewer: teammate review pending.
+Issue: #61
+Owner: @ArmmyC from 2026-11-29 (handed over by @Bank848). Contract, tests and code first drafted on @Bank848's side with Claude on 2026-11-22. Reviewer: @Bank848.
 Requirements: FR-17 (view), BR-15, BR-16
 Depends on: F-07 history recording (merged)
 Sources: [SRS](../../srs.md) FR-17, BR-15, D-11; [System-Level SDS](../../system-sds.md) sections 3.4, 5.1, 6
@@ -12,6 +12,7 @@ Sources: [SRS](../../srs.md) FR-17, BR-15, D-11; [System-Level SDS](../../system
 | Version | Date | Author | Change |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-22 | draft for owner | First contract, written before tests. Not yet reviewed by the teammate. |
+| 0.2 | 2026-11-29 | @ArmmyC | Handed over to @ArmmyC on 2026-11-29. Review of this contract came after its tests and code were written (code finished 2026-11-22, PR #53 review points given afterwards). From review point 6: `beforeId` is a cursor, as the code already does, not "ids below it". Added the cursor case to TEST-F14-04. |
 
 ## 1. Feature-Level SDS
 
@@ -34,8 +35,9 @@ No migration: `status_history` and its (`lab_id`, `created_at`) index exist.
 
 - Scope (BR-15): the query filters on `status_history.lab_id` in the labs the custodian is assigned to. An entry of another lab is never read.
 - Order: `created_at` descending, then `id` descending.
-- Query parameters, all optional: `entityType` (`REQUEST`, `LOAN`, or `COPY`), `limit` (integer 1 to 100, default 50), `beforeId` (positive integer: only entries with an id below it). Any other parameter or a bad value returns 400 `VALIDATION_ERROR` with the parameter in `fields`.
+- Query parameters, all optional: `entityType` (`REQUEST`, `LOAN`, or `COPY`), `limit` (integer 1 to 100, default 50), `beforeId` (positive integer: the id of the last entry of the previous page). Any other parameter or a bad value returns 400 `VALIDATION_ERROR` with the parameter in `fields`.
 - The response has `items` and `nextBeforeId`: the id of the last item when more entries exist, otherwise null. A client asks for the next page with `beforeId`.
+- `beforeId` is a cursor, not an id bound. The server looks the entry up inside the custodian's scope and the current `entityType` filter, and returns the entries that come after it in the order above (older time, or the same time with a lower id). Entries with the same `created_at` are therefore never skipped or repeated. If no entry with that id is visible under the scope and filter (unknown id, another lab, or another type), the answer is 200 with `items: []` and `nextBeforeId: null`, so it does not reveal whether the entry exists.
 - Each item: `id`, `entityType`, `entityId`, `subject`, `oldStatus` (null when the record was created), `newStatus`, `createdAt` (ISO), `actor` `{ id, name }`, `lab` `{ id, name }`.
 - `subject` is a text for people: a copy is "TAG (type name)", a request is "Request #N: type name for borrower name", a loan is "Loan #N: TAG to borrower name". It is built from the current records with batched queries, not one query per entry.
 - No borrower password hash, email, or session data is read. Borrower names appear only inside `subject` (a custodian already sees borrower names in F-04 and F-05).
@@ -72,7 +74,7 @@ A custodian page "History" with a select "Type" (All, Requests, Loans, Copies) a
 | TEST-F14-01 | AC-F14-01, AC-F14-05 | API, DB | Entries for a request, a loan, and a copy in Lab A, one with null old status, at different times | GET | All entries, newest first, with the fields in section 1.3 and the `subject` text of each type. |
 | TEST-F14-02 | AC-F14-02 | API | Entries in Lab A (assigned) and Lab B | GET, then GET with `entityType` | Only Lab A entries, both times. |
 | TEST-F14-03 | AC-F14-03 | API | Entries of all three types | `entityType=COPY`, `LOAN`, `REQUEST`, `BOGUS` | Only that type each time. 400 for `BOGUS`. |
-| TEST-F14-04 | AC-F14-04 | API | 7 entries, 3 with the same time | `limit=3` three times following `nextBeforeId`. Bad `limit` (0, 101, "x") and `beforeId` ("x", 0). An unknown parameter | Pages of 3, 3, 1 with every id once in order. `nextBeforeId` null on the last. 400 for the bad values. |
+| TEST-F14-04 | AC-F14-04 | API | 7 entries, 3 with the same time | `limit=3` three times following `nextBeforeId`. Bad `limit` (0, 101, "x") and `beforeId` ("x", 0). An unknown parameter | Pages of 3, 3, 1 with every id once in order. `nextBeforeId` null on the last. 400 for the bad values. A `beforeId` that is unknown, in another lab, or of another type than the filter gives 200, `items: []`, `nextBeforeId: null`. |
 | TEST-F14-05 | AC-F14-06 | API | A borrower and no session | GET | 403 and 401. |
 | TEST-F14-06 | AC-F14-01 | API | A real flow: request, checkout, return | Run them through the API, then GET | The entries of that flow appear in order with the custodian as actor. |
 | TEST-F14-07 | AC-F14-07 | UI | Page with stubbed API | Open the page, filter by Loans, press Load more | Rows and change text show. The filter sends `entityType`. Load more sends `beforeId` and appends. Empty and error states show. |
