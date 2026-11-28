@@ -154,3 +154,54 @@ describe('TEST-F09-07 the return dialog (AC-F09-07, FR-12, SR-02)', () => {
     expect(await screen.findByText('No active loans in your labs.')).toBeInTheDocument();
   });
 });
+
+describe('TEST-F09-08 an ended session and an unreadable success (AC-F09-07, SDS 4.2)', () => {
+  async function confirmReturn() {
+    await screen.findByText('EMB-0001');
+    await userEvent.click(screen.getByRole('button', { name: 'Return' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('Note'), 'Works fine.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm return' }));
+  }
+
+  it('checks the session again when the return answers 401', async () => {
+    let ended = false;
+    stubApi({
+      'GET /api/auth/me': () =>
+        ended ? errorBody(401, 'UNAUTHENTICATED', 'Sign in to continue.') : json(custodian),
+      [LIST]: () => json({ items: [loan(1, 'EMB-0001')] }),
+      [RETURN]: () => {
+        ended = true;
+        return errorBody(401, 'UNAUTHENTICATED', 'Sign in to continue.');
+      },
+    });
+    renderApp();
+
+    await confirmReturn();
+
+    expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('closes the dialog and reloads when a 200 body is unreadable', async () => {
+    let returned = false;
+    stubApi({
+      'GET /api/auth/me': () => json(custodian),
+      [LIST]: () => json({ items: returned ? [] : [loan(1, 'EMB-0001')] }),
+      [RETURN]: () => {
+        returned = true;
+        return new Response('not json', { status: 200 });
+      },
+    });
+    renderApp();
+
+    await confirmReturn();
+
+    expect(
+      await screen.findByText(
+        'The request went through, but the answer was unreadable. Reload to check.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await screen.findByText('No active loans in your labs.')).toBeInTheDocument();
+  });
+});
