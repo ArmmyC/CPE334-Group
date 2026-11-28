@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiErrorSchema } from '@cpe334-group/shared';
 import { prisma } from '../src/db.js';
+import { beginLoginAttempt } from '../src/auth/login-limit.js';
 import { resetDatabase } from './helpers/database.js';
 import {
   MINUTE,
@@ -164,5 +165,23 @@ describe('TEST-F15-09 a parallel burst cannot pass the limit (AC-F15-01, NFR-06)
     expect(responses.filter((r) => r.status === 401)).toHaveLength(10);
     expect(responses.filter((r) => r.status === 429)).toHaveLength(20);
     expect(await prisma.loginAttempt.count()).toBe(10);
+  });
+});
+
+describe('TEST-F15-10 the lock transaction uses the SDS 2.5 limits (AC-F15-01, NFR-06)', () => {
+  it('opens the interactive transaction with maxWait 5000 and timeout 10000', async () => {
+    const options: unknown[] = [];
+    // Passes every call through to the real client and keeps the options it was given.
+    const recording = {
+      $transaction: (run: Parameters<typeof prisma.$transaction>[0], opts?: unknown) => {
+        options.push(opts);
+        return prisma.$transaction(run as never, opts as never);
+      },
+    } as unknown as typeof prisma;
+
+    const id = await beginLoginAttempt(recording, 'limits@example.test', new Date());
+
+    expect(await prisma.loginAttempt.count({ where: { id } })).toBe(1);
+    expect(options).toEqual([{ maxWait: 5000, timeout: 10000 }]);
   });
 });
