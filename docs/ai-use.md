@@ -1,6 +1,6 @@
 # AI-Use Declaration
 
-This file lists the AI use in the Lab Equipment Borrowing System project, for the Sprint 1 release (`v0.1.0`). ArmmyC wrote the section for ArmmyC, and Bank848 wrote the section for Bank848.
+This file lists the AI use in the Lab Equipment Borrowing System project. The first two sections cover the Sprint 1 release (`v0.1.0`) and Lab 5. ArmmyC wrote the section for ArmmyC, and Bank848 wrote the section for Bank848.
 
 The prompts below are copied from the session transcripts. They are short because most of the work was done by repeating a short instruction inside a longer session, with the plan, the contracts, and the review rules already in context.
 
@@ -71,3 +71,34 @@ The prompts below are copied from the session transcripts. They are short becaus
   - The first cost figures in `deployment.md` had no source. ArmmyC asked for one, and the text now names the billing report and the date it was read.
 - **Process mistakes.** #28 was merged by ArmmyC five minutes before the review of #28 was posted. The review had three points: the catalog count test, the E2E request form, and the contract notes. They were fixed afterwards in the follow-up #38. Two earlier pull requests (#25 and #26) were merged by their author.
 - **Rules kept outside the model.** Nobody merges their own pull request. Changes to billable cloud resources and to review submissions are done only after Bank848 asks for them, and secrets stay in files outside the repository.
+
+## Bank848: Sprint 2, Lab 6 follow-up and Lab 7
+
+This section covers 21 to 29 November. It lists only Bank848's sessions. ArmmyC writes ArmmyC's own entries.
+
+| Date | Tool | Task assisted | Checked by |
+| --- | --- | --- | --- |
+| 2026-11-21 | Claude Code | Lab 6 work: running the UAT checks with Bank848, drafting the Lab 6 report, and the NG-F02 follow-up with a Playwright test (#48). | ArmmyC reviewed #48. |
+| 2026-11-21 to 2026-11-24 | Claude Code | Drafting contracts, tests and code for the Sprint 2 and Sprint 3 features, including features first planned for ArmmyC, on `feature/sprint-2-core`. | Not reviewed by ArmmyC when it was written. That branch is not released and doesn't count as complete. |
+| 2026-11-24 to 2026-11-28 | Claude Code | The #52 fix (#69) and F-08 request rejection (#70). | ArmmyC reviewed and merged both. |
+| 2026-11-24 to 2026-11-29 | Claude Code | CR-L7-01, the maximum loan period change for Lab 7 (#71). The first code was written on 24 November, before any teammate review. | ArmmyC requested changes, then approved. |
+| 2026-11-29 | Claude Code | Helping with Bank848's review of ArmmyC's F-15 pull request (#72). Claude had also drafted the first version of F-15 on 22 November, so that part of the review isn't independent, and the review says so. | ArmmyC replied with fixes before the merge. |
+| 2026-11-29 | Claude Code | F-09 loan return (#78), including a migration upgrade check on a local throwaway database. | ArmmyC requested changes, then approved and merged. |
+| 2026-11-29 | Claude Code with BrowserOS | Release pull requests #77 and #79, tags `v0.2.0-rc.5` and `v0.2.0-rc.6`, the merges back into `sprint-2`, and the post-deploy checks. Claude drove the signed-in browser for the checks, including one checkout and one return on the deployed app. | ArmmyC reviewed and merged both releases. Bank848 gave the go-ahead for each deployment. |
+| 2026-11-29 | Claude Code | Drafting the Lab 7 and Project Deliverable 2 reports, with screenshots from an automated browser. | Bank848 checks them before submission. |
+
+### Representative prompts
+
+| Date | Prompt | What it produced |
+| --- | --- | --- |
+| 2026-11-21 | "เพิ่ม Playwright test ให้ด้วย" (add a Playwright test too) | The browser test for NG-F02. |
+| 2026-11-22 | "ทำ F-17 ต่อเลย" (go on with F-17) | The F-17 prototype on `feature/sprint-2-core`. |
+| 2026-11-24 | "งั้นก็ทำ sprint 2 และก็ lab 7 กันต่อเถอะ" (let's continue Sprint 2 and Lab 7) | The start of the separate, reviewable pull requests and the Lab 7 change. |
+| 2026-11-27 | "#70 reply ถ้าไม่มีอะก็บอกให้เพื่อน merge ได้เลย" (reply on #70, and if nothing is left tell my teammate to merge) | The reply on #70. |
+
+### How the output was checked and corrected
+
+- **Teammate review.** On #71 ArmmyC found no code defects and asked for fixes in the records, such as the test rows, the version rows and the approval line. On #78 ArmmyC asked for the contract to name the right owner and authors, for TEST-F09-01 to send a borrow request before and after the return, and for TEST-F09-03 to check the whole history. Each was fixed before approval.
+- **Tests.** CI ran on every pull request into `sprint-2` and `main` in this period.
+- **A process mistake.** Much of the Sprint 2 and Sprint 3 code, and the first CR-L7-01 code, was written before the teammate saw the contract. A later review can't repair that order, and the reports say so.
+- **A limit that held.** A safety hook blocked an unauthenticated `POST` that Claude tried to send to the deployed return route. The check was not run another way, and it is recorded as not run. The automated suite covers the borrower refusal.
