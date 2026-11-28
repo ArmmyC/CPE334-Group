@@ -1,8 +1,8 @@
 # F-15 Login Rate Limit
 
 Product: Lab Equipment Borrowing System
-Issue: to confirm (not created yet)
-Owner: @Bank848 (plan), drafted for the owner by Claude on 2026-11-22. Reviewer: teammate review pending.
+Issue: #62
+Owner: @ArmmyC from 2026-11-29 (handed over by @Bank848). Contract, tests and code first drafted on @Bank848's side with Claude on 2026-11-22. Reviewer: @Bank848.
 Requirements: NFR-06
 Depends on: F-01 sign-in (merged)
 Sources: [SRS](../../srs.md) NFR-06; [System-Level SDS](../../system-sds.md) sections 3.2, 7.2, 7.3
@@ -12,6 +12,7 @@ Sources: [SRS](../../srs.md) NFR-06; [System-Level SDS](../../system-sds.md) sec
 | Version | Date | Author | Change |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-22 | draft for owner | First contract, written before tests. Not yet reviewed by the teammate. |
+| 0.2 | 2026-11-29 | @ArmmyC | Handed over to @ArmmyC on 2026-11-29. Review of this contract came after its tests and code were written: the code was finished on 2026-11-22 and the PR #53 review points were given afterwards. Changes from that review: 1.4 now describes the deletion of attempts older than 15 minutes that the code already does (review point 7), and the transaction limits from SDS 2.5 (review point 8). Added TEST-F15-08, TEST-F15-09 and TEST-HARDEN-03, which were in the code but not in this table, and TEST-F15-10 for the transaction limits. |
 
 ## 1. Feature-Level SDS
 
@@ -40,7 +41,9 @@ After 10 failed logins for one email within 15 minutes, every login for that ema
 
 ### 1.4 Data
 
-`login_attempt` has no foreign key, because attempts for unknown emails are recorded. Rows are not deleted in Sprint 2 (kept for the Sprint 3 audit view if one is added).
+`login_attempt` has no foreign key, because attempts for unknown emails are recorded. An attempt older than 15 minutes can never change a lock, so it is deleted: each login, inside the transaction above, deletes up to 100 attempts older than `now - 15 minutes` for any email, oldest first. This keeps the table at about the size of the last 15 minutes of traffic with a bounded cost per login. The index `login_attempt(attempted_at)` (migration `20261123010000_login_attempt_pruning_index`) supports the delete. There is no audit view of old attempts.
+
+Interactive transactions use `maxWait` 5000 ms and `timeout` 10000 ms, as in SDS 2.5. A timeout gives 503 `SERVICE_BUSY` and records nothing.
 
 ## 2. API specification
 
@@ -75,6 +78,10 @@ The login form already shows the API message for a failed login. For 429 it show
 | TEST-F15-05 | AC-F15-05 | API | Two borrowers | Lock one (mixed-case email in some attempts). An unknown email fails 10 times. | The other borrower logs in. The unknown email gets 429 on the 11th. |
 | TEST-F15-06 | AC-F15-06 | API | Locked email | Log in | Body parses with the shared error schema, code `TOO_MANY_ATTEMPTS`. `Retry-After` is a positive integer not above 900. |
 | TEST-F15-07 | AC-F15-07 | UI | Login page with a stubbed 429 | Submit the form | The message is shown and the form stays enabled. |
+| TEST-F15-08 | AC-F15-03 | API | Failures at staggered times inside the window | Log in as the oldest counted failure turns 15 minutes old | Locked before that moment, 200 after it (sliding window) |
+| TEST-F15-09 | AC-F15-01 | API, DB | A borrower | 30 wrong passwords in parallel | Exactly 10 reach the password check (401), the other 20 get 429 |
+| TEST-F15-10 | AC-F15-01 | Integration | Test database | `beginLoginAttempt` for one email | The interactive transaction is opened with `maxWait` 5000 and `timeout` 10000 (SDS 2.5) |
+| TEST-HARDEN-03 | AC-F15-04 | API, DB | Attempts 1 minute to 1 day old for several emails | One login | Attempts older than 15 minutes are deleted for every email, newer ones and the new attempt stay |
 
 ## 6. SR rules
 
