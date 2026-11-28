@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { returnLoanBodySchema, type CustodianLoan } from '@cpe334-group/shared';
 import { ApiRequestError, fetchActiveLoans, returnLoan } from './api';
+import { useAuth } from './auth';
 import { formatDateTime } from './MyRequestsPage';
 import { errorMessage, useLoad } from './useLoad';
 
@@ -23,6 +24,7 @@ function ReturnDialog({
   const [message, setMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const { recheck } = useAuth();
 
   useEffect(() => {
     dialogRef.current?.focus();
@@ -42,6 +44,12 @@ function ReturnDialog({
       onDone();
     } catch (error) {
       if (error instanceof ApiRequestError) {
+        if (error.status === 401) recheck();
+        // The return happened, so the row on screen is out of date.
+        if (error.code === 'UNREADABLE_ANSWER') {
+          onStale(error.message);
+          return;
+        }
         if (error.status === 409 || error.status === 404) {
           onStale(error.status === 404 ? 'Loan not found.' : 'This loan was already returned.');
           return;

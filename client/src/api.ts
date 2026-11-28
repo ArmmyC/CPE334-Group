@@ -208,7 +208,7 @@ export async function returnLoan(id: number, body: ReturnLoanBody): Promise<Retu
     method: 'POST',
     body: JSON.stringify(body),
   });
-  return returnLoanResultSchema.parse(await response.json());
+  return readAnswer(response, returnLoanResultSchema);
 }
 
 // F-02 catalog reads.
