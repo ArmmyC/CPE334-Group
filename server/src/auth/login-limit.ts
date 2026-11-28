@@ -11,6 +11,9 @@ export const WINDOW_MS = 15 * 60 * 1000;
 // size of the last 15 minutes of traffic with a bounded cost per login.
 const PRUNE_BATCH = 100;
 
+// SDS 2.5: the same limits as every other interactive transaction. P2028 becomes 503 SERVICE_BUSY.
+const TRANSACTION_OPTIONS = { maxWait: 5000, timeout: 10000 };
+
 async function pruneOldAttempts(prisma: Prisma.TransactionClient, now: Date): Promise<void> {
   const cutoff = new Date(now.getTime() - WINDOW_MS);
   await prisma.$executeRaw`
@@ -77,7 +80,7 @@ export async function beginLoginAttempt(
       select: { id: true },
     });
     return attempt.id;
-  });
+  }, TRANSACTION_OPTIONS);
 }
 
 // The password matched: the attempt recorded by beginLoginAttempt becomes a success, which resets
