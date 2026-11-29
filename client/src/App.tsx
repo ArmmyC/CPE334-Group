@@ -7,6 +7,7 @@ import { CatalogPage } from './CatalogPage';
 import { EquipmentDetailPage } from './EquipmentDetailPage';
 import { CopiesPage } from './CopiesPage';
 import { HistoryPage } from './HistoryPage';
+import { EquipmentTypesPage } from './EquipmentTypesPage';
 import { LoginPage } from './LoginPage';
 import { MyRequestsPage } from './MyRequestsPage';
 import { PendingRequestsPage } from './PendingRequestsPage';
@@ -62,6 +63,9 @@ function Header() {
               </Link>
               <Link className="nav-link text-white" to="/custodian/history">
                 History
+              </Link>
+              <Link className="nav-link text-white" to="/custodian/types">
+                Equipment types
               </Link>
             </div>
           )}
@@ -173,6 +177,14 @@ function Content() {
         element={
           <RequireRole role="CUSTODIAN">
             <HistoryPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/custodian/types"
+        element={
+          <RequireRole role="CUSTODIAN">
+            <EquipmentTypesPage />
           </RequireRole>
         }
       />
