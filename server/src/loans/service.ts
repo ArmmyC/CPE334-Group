@@ -156,7 +156,9 @@ export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clo
 
     // F-16 (contract section 1.3). Scope check, state checks in a fixed order, then a conditional
     // update that lets only one of several parallel renewals win (BR-14), and one history row.
+    // The clock is read once, so the overdue check, renewed_at and the history row agree.
     async renewLoan(custodianId: number, loanId: number): Promise<RenewLoanResult> {
+      const now = clock.now();
       return prisma.$transaction(async (tx) => {
         const found = await tx.loan.findFirst({
           where: {
@@ -174,7 +176,6 @@ export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clo
         if (found.renewedAt !== null) {
           throw new HttpError(409, 'ALREADY_RENEWED', 'This loan was already renewed.');
         }
-        const now = clock.now();
         if (isOverdue(found.dueDate, now)) {
           throw new HttpError(409, 'LOAN_OVERDUE', 'An overdue loan cannot be renewed.');
         }
@@ -185,16 +186,29 @@ export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clo
           data: { dueDate, renewedAt: now },
         });
         if (updated.count === 0) {
+          // Another transaction changed the loan after the checks. A return that won leaves it
+          // no longer Active, and only a renewal that won gives ALREADY_RENEWED.
+          const current = await tx.loan.findUniqueOrThrow({
+            where: { id: loanId },
+            select: { status: true },
+          });
+          if (current.status !== 'ACTIVE') {
+            throw new HttpError(409, 'INVALID_STATUS', 'Only an active loan can be renewed.');
+          }
           throw new HttpError(409, 'ALREADY_RENEWED', 'This loan was already renewed.');
         }
 
-        await recordStatusChange(tx, clock, {
-          entityType: 'LOAN',
-          entityId: loanId,
-          actorId: custodianId,
-          oldStatus: 'ACTIVE',
-          newStatus: 'ACTIVE',
-        });
+        await recordStatusChange(
+          tx,
+          { now: () => now },
+          {
+            entityType: 'LOAN',
+            entityId: loanId,
+            actorId: custodianId,
+            oldStatus: 'ACTIVE',
+            newStatus: 'ACTIVE',
+          },
+        );
 
         return {
           id: loanId,

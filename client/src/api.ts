@@ -227,7 +227,7 @@ export async function returnLoan(id: number, body: ReturnLoanBody): Promise<Retu
 // F-16 renew a loan once (SDS 5.2).
 export async function renewLoan(id: number): Promise<RenewLoanResult> {
   const response = await send(`/api/custodian/loans/${id}/renew`, { method: 'POST' });
-  return renewLoanResultSchema.parse(await response.json());
+  return readAnswer(response, renewLoanResultSchema);
 }
 
 // F-02 catalog reads.

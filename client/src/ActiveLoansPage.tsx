@@ -162,12 +162,15 @@ export function ActiveLoansPage() {
   // F-10: the filter stays on when the list reloads after a return or a retry.
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [renewing, setRenewing] = useState<number | null>(null);
+  const { recheck } = useAuth();
   const { state, reload } = useLoad(
     () => fetchActiveLoans(overdueOnly),
     overdueOnly ? 'custodian-loans-overdue' : 'custodian-loans',
   );
 
-  // F-16: one click renews the loan. A refusal shows the server message and reloads the list.
+  // F-16 (contract section 3): one click renews the loan. A refusal or an unreadable success
+  // means the row is out of date, so the list reloads. A 401 checks the session again. Any other
+  // error shows the server message, and only a request with no answer is a network failure.
   async function handleRenew(loan: CustodianLoan) {
     setNotice(null);
     setRenewing(loan.id);
@@ -177,18 +180,27 @@ export function ActiveLoansPage() {
         kind: 'success',
         text: `Renewed ${loan.assetTag}. New due date ${result.dueDate}.`,
       });
+      reload();
     } catch (error) {
-      if (error instanceof ApiRequestError && (error.status === 409 || error.status === 404)) {
+      if (!(error instanceof ApiRequestError)) {
+        setNotice({ kind: 'warning', text: 'Could not reach the server.' });
+      } else if (error.status === 401) {
+        recheck();
+      } else if (
+        error.code === 'UNREADABLE_ANSWER' ||
+        error.status === 409 ||
+        error.status === 404
+      ) {
         setNotice({
           kind: 'warning',
           text: error.status === 404 ? 'Loan not found.' : error.message,
         });
+        reload();
       } else {
-        setNotice({ kind: 'warning', text: 'Could not reach the server.' });
+        setNotice({ kind: 'warning', text: error.message });
       }
     } finally {
       setRenewing(null);
-      reload();
     }
   }
 
