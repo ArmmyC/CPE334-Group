@@ -2,7 +2,7 @@
 
 Product: Lab Equipment Borrowing System
 Issue: #61
-Owner: @ArmmyC from 2026-11-29 (handed over by @Bank848). Contract, tests and code first drafted on @Bank848's side with Claude on 2026-11-22. Reviewer: @Bank848.
+Owner: @ArmmyC from 2026-11-29 (handed over by @Bank848). Contract, tests and code first drafted on @Bank848's side with Claude on 2026-11-22. Reviewer: @Bank848 (contract and code in PR #83).
 Requirements: FR-17 (view), BR-15, BR-16
 Depends on: F-07 history recording (merged)
 Sources: [SRS](../../srs.md) FR-17, BR-15, D-11; [System-Level SDS](../../system-sds.md) sections 3.4, 5.1, 6
@@ -13,7 +13,7 @@ Sources: [SRS](../../srs.md) FR-17, BR-15, D-11; [System-Level SDS](../../system
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-22 | draft for owner | First contract, written before tests. Not yet reviewed by the teammate. |
 | 0.2 | 2026-11-29 | @ArmmyC | Handed over to @ArmmyC on 2026-11-29. Review of this contract came after its tests and code were written (code finished 2026-11-22, PR #53 review points given afterwards). From review point 6: `beforeId` is a cursor, as the code already does, not "ids below it". Added the cursor case to TEST-F14-04. |
-| 0.3 | 2026-11-29 | @ArmmyC | Found while preparing #83: a Load more answer that arrives after the type filter changed was added to the new list. Section 3 now says the page drops such an answer, and TEST-F14-08 checks it. |
+| 0.3 | 2026-11-29 | @ArmmyC | Found while preparing #83, and @Bank848's review of #83 asked for the fix before merge: a Load more answer, or its failure, that arrives after the type filter changed replaced the new list with the old list. Section 3 now says the page drops such an answer, and TEST-F14-08 checks it. The Definition of Done names #83 for the review. |
 
 ## 1. Feature-Level SDS
 
@@ -89,4 +89,4 @@ SR-01 (the new route is in the route table). SR-02 (states and error shape). SR-
 
 - Contract committed before tests, tests failing before implementation.
 - TEST-F14-01 to TEST-F14-08 executed and passing. Lint, format, build, existing tests pass.
-- Teammate review and merge into `sprint-2` (pending).
+- Teammate review and merge into `sprint-2`: the contract and code are reviewed in PR #83, after the code was written (see version 0.2).
