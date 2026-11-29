@@ -161,7 +161,9 @@ export function ActiveLoansPage() {
   const [notice, setNotice] = useState<{ kind: 'success' | 'warning'; text: string } | null>(null);
   // F-10: the filter stays on when the list reloads after a return or a retry.
   const [overdueOnly, setOverdueOnly] = useState(false);
-  const [renewing, setRenewing] = useState<number | null>(null);
+  // F-16: the ids of the loans whose renewal is in progress, so each button stays disabled until
+  // its own answer arrives, even while another row is renewed.
+  const [renewing, setRenewing] = useState<ReadonlySet<number>>(new Set());
   const { recheck } = useAuth();
   const { state, reload } = useLoad(
     () => fetchActiveLoans(overdueOnly),
@@ -173,7 +175,7 @@ export function ActiveLoansPage() {
   // error shows the server message, and only a request with no answer is a network failure.
   async function handleRenew(loan: CustodianLoan) {
     setNotice(null);
-    setRenewing(loan.id);
+    setRenewing((ids) => new Set(ids).add(loan.id));
     try {
       const result = await renewLoan(loan.id);
       setNotice({
@@ -200,7 +202,11 @@ export function ActiveLoansPage() {
         setNotice({ kind: 'warning', text: error.message });
       }
     } finally {
-      setRenewing(null);
+      setRenewing((ids) => {
+        const next = new Set(ids);
+        next.delete(loan.id);
+        return next;
+      });
     }
   }
 
@@ -276,7 +282,7 @@ export function ActiveLoansPage() {
                       <button
                         type="button"
                         className="btn btn-outline-secondary btn-sm me-2"
-                        disabled={renewing === loan.id}
+                        disabled={renewing.has(loan.id)}
                         onClick={() => void handleRenew(loan)}
                       >
                         Renew
