@@ -116,6 +116,55 @@ describe('TEST-F16-07 the renew button (AC-F16-07, FR-18, SR-02)', () => {
     ).toBe(2);
   });
 
+  // Contract section 3: each button stays disabled while its own renewal is in progress, even
+  // when another row is renewed at the same time.
+  it('keeps a row disabled until its own answer arrives while another row is renewed', async () => {
+    const renewed = new Set<number>();
+    let answerFirst: () => void = () => {};
+    stubApi({
+      ...asCustodian,
+      [LIST]: () =>
+        json({
+          items: [
+            loan(7, 'EMB-1', '2026-11-13', renewed.has(7)),
+            loan(8, 'EMB-2', '2026-11-13', renewed.has(8)),
+          ],
+        }),
+      [RENEW]: () =>
+        new Promise<Response>((resolve) => {
+          answerFirst = () => {
+            renewed.add(7);
+            resolve(json({ id: 7, dueDate: '2026-11-20', renewedAt: '2026-11-10T05:00:00.000Z' }));
+          };
+        }),
+      'POST /api/custodian/loans/8/renew': () => {
+        renewed.add(8);
+        return json({ id: 8, dueDate: '2026-11-20', renewedAt: '2026-11-10T05:00:00.000Z' });
+      },
+    });
+    renderApp();
+    const firstRow = (await screen.findByText('EMB-1')).closest('tr')!;
+    const firstButton = within(firstRow).getByRole('button', { name: 'Renew' });
+
+    await userEvent.click(firstButton);
+    expect(firstButton).toBeDisabled();
+    await userEvent.click(
+      within(screen.getByText('EMB-2').closest('tr')!).getByRole('button', { name: 'Renew' }),
+    );
+
+    expect(await screen.findByText('Renewed EMB-2. New due date 2026-11-20.')).toBeInTheDocument();
+    expect(
+      within(screen.getByText('EMB-1').closest('tr')!).getByRole('button', { name: 'Renew' }),
+    ).toBeDisabled();
+
+    answerFirst();
+
+    expect(await screen.findByText('Renewed EMB-1. New due date 2026-11-20.')).toBeInTheDocument();
+    expect(
+      await within(screen.getByText('EMB-1').closest('tr')!).findByText('Renewed'),
+    ).toBeVisible();
+  });
+
   it('shows the server message on a 409 and reloads the list', async () => {
     const fetchMock = stubApi({
       ...asCustodian,
