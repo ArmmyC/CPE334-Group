@@ -230,6 +230,47 @@ describe('TEST-F18-07 the loan history pages (AC-F18-07, FR-20, SR-02)', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 
+  // Bank848's review of #97: a Load more answer or failure that arrives after the custodian
+  // followed a link to another history must not land on the new page.
+  it.each([
+    [
+      'answer',
+      () =>
+        json({ items: [item(7, 'RETURNED', { returnNote: 'Older loan.' })], nextBeforeId: null }),
+    ],
+    [
+      'failure',
+      () =>
+        json({ error: { code: 'SERVICE_BUSY', message: 'The service is busy. Try again.' } }, 503),
+    ],
+  ])('drops a late Load more %s after a link opens another history', async (_label, late) => {
+    let release: () => void = () => {};
+    stubApi({
+      ...asCustodian,
+      [BORROWER]: () => json({ items: [item(9, 'ACTIVE')], nextBeforeId: 9 }),
+      [`${BORROWER}?beforeId=9`]: () =>
+        new Promise<Response>((resolve) => {
+          release = () => resolve(late());
+        }),
+      [COPY]: () =>
+        json({ items: [item(5, 'RETURNED', { returnNote: 'Copy loan.' })], nextBeforeId: null }),
+    });
+    renderApp('/custodian/borrowers/3/loans');
+    await screen.findByText('Active');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    await userEvent.click(screen.getByRole('link', { name: 'EMB-1' }));
+    expect(await screen.findByText('Copy loan.')).toBeInTheDocument();
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByText('Copy loan.')).toBeInTheDocument();
+    expect(screen.queryByText('Older loan.')).toBeNull();
+    expect(screen.queryByText('Active')).toBeNull();
+    expect(screen.queryByText('Could not load more loans.')).toBeNull();
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+  });
+
   it('keeps the list and shows a message when Load more fails', async () => {
     stubApi({
       ...asCustodian,
