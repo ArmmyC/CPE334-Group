@@ -16,13 +16,18 @@ const lab = { id: 1, name: 'Embedded Systems Lab' };
 function item(
   id: number,
   status: 'ACTIVE' | 'RETURNED',
-  extra: { returnNote?: string; renewed?: boolean; overdue?: boolean } = {},
+  extra: {
+    returnNote?: string;
+    renewed?: boolean;
+    overdue?: boolean;
+    copy?: { id: number; assetTag: string };
+  } = {},
 ) {
   return {
     id,
     borrower: { id: 3, name: 'Arisa Kittipong' },
-    copyId: 11,
-    assetTag: 'EMB-1',
+    copyId: extra.copy?.id ?? 11,
+    assetTag: extra.copy?.assetTag ?? 'EMB-1',
     equipmentType: { id: 5, name: 'Logic analyzer' },
     lab,
     checkedOutAt: '2026-11-03T08:30:00.000Z',
@@ -247,8 +252,13 @@ describe('TEST-F18-07 the loan history pages (AC-F18-07, FR-20, SR-02)', () => {
     let release: () => void = () => {};
     stubApi({
       ...asCustodian,
-      [BORROWER]: () => json({ items: [item(9, 'ACTIVE')], nextBeforeId: 9 }),
-      [`${BORROWER}?beforeId=9`]: () =>
+      // The borrower's first row is another copy, so a stale list would change the heading.
+      [BORROWER]: () =>
+        json({
+          items: [item(9, 'ACTIVE', { copy: { id: 12, assetTag: 'EMB-2' } }), item(8, 'ACTIVE')],
+          nextBeforeId: 8,
+        }),
+      [`${BORROWER}?beforeId=8`]: () =>
         new Promise<Response>((resolve) => {
           release = () => resolve(late());
         }),
@@ -256,17 +266,20 @@ describe('TEST-F18-07 the loan history pages (AC-F18-07, FR-20, SR-02)', () => {
         json({ items: [item(5, 'RETURNED', { returnNote: 'Copy loan.' })], nextBeforeId: null }),
     });
     renderApp('/custodian/borrowers/3/loans');
-    await screen.findByText('Active');
+    await screen.findAllByText('Active');
 
     await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
     await userEvent.click(screen.getByRole('link', { name: 'EMB-1' }));
     expect(await screen.findByText('Copy loan.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Loans of copy EMB-1' })).toBeVisible();
     release();
     await new Promise((resolve) => setTimeout(resolve, 50));
 
+    expect(screen.getByRole('heading', { name: 'Loans of copy EMB-1' })).toBeVisible();
     expect(screen.getByText('Copy loan.')).toBeInTheDocument();
     expect(screen.queryByText('Older loan.')).toBeNull();
-    expect(screen.queryByText('Active')).toBeNull();
+    expect(screen.queryByText('EMB-2')).toBeNull();
+    expect(screen.queryAllByText('Active')).toHaveLength(0);
     expect(screen.queryByText('Could not load more loans.')).toBeNull();
     expect(screen.getAllByRole('row')).toHaveLength(2);
   });
