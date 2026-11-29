@@ -105,6 +105,7 @@ describe('TEST-F18-01 the loans of one copy (AC-F18-01, FR-20)', () => {
     expect(response.body.items[0]).toEqual({
       id: third.id,
       borrower: { id: borrower.id, name: borrower.name },
+      copyId: copy.id,
       assetTag: 'H-1',
       equipmentType: { id: typeA.id, name: typeA.name },
       lab: { id: labA.id, name: 'Lab A' },

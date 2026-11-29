@@ -21,6 +21,7 @@ function item(
   return {
     id,
     borrower: { id: 3, name: 'Arisa Kittipong' },
+    copyId: 11,
     assetTag: 'EMB-1',
     equipmentType: { id: 5, name: 'Logic analyzer' },
     lab,

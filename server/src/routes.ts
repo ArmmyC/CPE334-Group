@@ -51,7 +51,7 @@ export function buildRoutes(deps: AppDependencies): RouteDefinition[] {
   const copies = copyHandlers({ copies: createCopyService(deps) });
   const catalog = catalogHandlers({ catalog: createCatalogService(deps) });
   const loanHistory = loanHistoryHandlers({
-    history: createLoanHistoryService({ prisma: deps.prisma }),
+    history: createLoanHistoryService({ prisma: deps.prisma, clock: deps.clock }),
   });
   const history = historyViewHandlers({
     history: createHistoryViewService({ prisma: deps.prisma }),

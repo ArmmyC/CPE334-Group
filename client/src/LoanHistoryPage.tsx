@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import type { LoanHistoryItem } from '@cpe334-group/shared';
 import { ApiRequestError, fetchLoanHistory, type LoanHistoryKind } from './api';
 import { useAuth } from './auth';
 import { formatDateTime } from './MyRequestsPage';
+import { OverdueBadge } from './OverdueBadge';
 import { errorMessage } from './useLoad';
 
 type State =
@@ -12,8 +13,13 @@ type State =
   | { status: 'ready'; items: LoanHistoryItem[]; next: number | null; loadingMore: boolean };
 
 const TITLE: Record<LoanHistoryKind, string> = {
-  copy: 'Loan history of a copy',
-  borrower: 'Loan history of a borrower',
+  copy: 'Loans of copy',
+  borrower: 'Loans of borrower',
+};
+
+const NOT_FOUND: Record<LoanHistoryKind, string> = {
+  copy: 'Copy not found.',
+  borrower: 'Borrower not found.',
 };
 
 // F-18: every loan of one copy or one borrower in the custodian's labs, newest checkout first. The
@@ -72,11 +78,20 @@ export function LoanHistoryPage({ kind }: { kind: LoanHistoryKind }) {
     }
   }, [state, kind, id, recheck]);
 
+  // The heading names the copy or the borrower from the first loan, when there is one.
+  const first = state.status === 'ready' ? state.items[0] : undefined;
+  const subject = kind === 'copy' ? first?.assetTag : first?.borrower.name;
+  const notFound =
+    state.status === 'error' &&
+    state.error instanceof ApiRequestError &&
+    state.error.status === 404;
+
   return (
     <section>
-      <h1 className="h3 mb-3">{TITLE[kind]}</h1>
+      <h1 className="h3 mb-3">{subject ? `${TITLE[kind]} ${subject}` : TITLE[kind]}</h1>
       {state.status === 'loading' && <p className="text-body-secondary">Loading...</p>}
-      {state.status === 'error' && (
+      {notFound && <p className="text-body-secondary">{NOT_FOUND[kind]}</p>}
+      {state.status === 'error' && !notFound && (
         <div className="alert alert-warning d-flex align-items-center gap-3">
           <span>{errorMessage(state.error, 'Could not load the loan history.')}</span>
           <button
@@ -110,12 +125,21 @@ export function LoanHistoryPage({ kind }: { kind: LoanHistoryKind }) {
             <tbody>
               {state.items.map((loan) => (
                 <tr key={loan.id}>
-                  <td>{loan.borrower.name}</td>
+                  <td>
+                    <Link to={`/custodian/borrowers/${loan.borrower.id}/loans`}>
+                      {loan.borrower.name}
+                    </Link>
+                  </td>
                   <td>{loan.equipmentType.name}</td>
-                  <td>{loan.assetTag}</td>
+                  <td>
+                    <Link to={`/custodian/copies/${loan.copyId}/loans`}>{loan.assetTag}</Link>
+                  </td>
                   <td>{loan.lab.name}</td>
                   <td>{formatDateTime(loan.checkedOutAt)}</td>
-                  <td>{loan.dueDate}</td>
+                  <td>
+                    {loan.dueDate}
+                    {loan.overdue && <OverdueBadge />}
+                  </td>
                   <td>
                     <span>{loan.status === 'ACTIVE' ? 'Active' : 'Returned'}</span>
                     {loan.renewed && <span className="badge text-bg-secondary ms-2">Renewed</span>}
