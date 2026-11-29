@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { returnLoanBodySchema, type CustodianLoan } from '@cpe334-group/shared';
-import { ApiRequestError, fetchActiveLoans, returnLoan } from './api';
+import { ApiRequestError, fetchActiveLoans, renewLoan, returnLoan } from './api';
 import { useAuth } from './auth';
 import { formatDateTime } from './MyRequestsPage';
 import { OverdueBadge } from './OverdueBadge';
@@ -161,10 +161,54 @@ export function ActiveLoansPage() {
   const [notice, setNotice] = useState<{ kind: 'success' | 'warning'; text: string } | null>(null);
   // F-10: the filter stays on when the list reloads after a return or a retry.
   const [overdueOnly, setOverdueOnly] = useState(false);
+  // F-16: the ids of the loans whose renewal is in progress, so each button stays disabled until
+  // its own answer arrives, even while another row is renewed.
+  const [renewing, setRenewing] = useState<ReadonlySet<number>>(new Set());
+  const { recheck } = useAuth();
   const { state, reload } = useLoad(
     () => fetchActiveLoans(overdueOnly),
     overdueOnly ? 'custodian-loans-overdue' : 'custodian-loans',
   );
+
+  // F-16 (contract section 3): one click renews the loan. A refusal or an unreadable success
+  // means the row is out of date, so the list reloads. A 401 checks the session again. Any other
+  // error shows the server message, and only a request with no answer is a network failure.
+  async function handleRenew(loan: CustodianLoan) {
+    setNotice(null);
+    setRenewing((ids) => new Set(ids).add(loan.id));
+    try {
+      const result = await renewLoan(loan.id);
+      setNotice({
+        kind: 'success',
+        text: `Renewed ${loan.assetTag}. New due date ${result.dueDate}.`,
+      });
+      reload();
+    } catch (error) {
+      if (!(error instanceof ApiRequestError)) {
+        setNotice({ kind: 'warning', text: 'Could not reach the server.' });
+      } else if (error.status === 401) {
+        recheck();
+      } else if (
+        error.code === 'UNREADABLE_ANSWER' ||
+        error.status === 409 ||
+        error.status === 404
+      ) {
+        setNotice({
+          kind: 'warning',
+          text: error.status === 404 ? 'Loan not found.' : error.message,
+        });
+        reload();
+      } else {
+        setNotice({ kind: 'warning', text: error.message });
+      }
+    } finally {
+      setRenewing((ids) => {
+        const next = new Set(ids);
+        next.delete(loan.id);
+        return next;
+      });
+    }
+  }
 
   return (
     <section>
@@ -231,7 +275,19 @@ export function ActiveLoansPage() {
                     {loan.dueDate}
                     {loan.overdue && <OverdueBadge />}
                   </td>
-                  <td>
+                  <td className="text-nowrap">
+                    {loan.renewed ? (
+                      <span className="text-body-secondary me-2">Renewed</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary btn-sm me-2"
+                        disabled={renewing.has(loan.id)}
+                        onClick={() => void handleRenew(loan)}
+                      >
+                        Renew
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn btn-outline-primary btn-sm"
