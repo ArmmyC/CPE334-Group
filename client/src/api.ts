@@ -23,6 +23,7 @@ import {
   type CreateRequest,
   type CatalogResponse,
   type ChangeableCopyStatus,
+  type CreateCopyBody,
   type CurrentUser,
   type CustodianEquipmentType,
   type CustodianEquipmentTypesResponse,
@@ -202,7 +203,7 @@ export async function changeCopyStatus(
     method: 'PATCH',
     body: JSON.stringify({ status }),
   });
-  return custodianCopySchema.parse(await response.json());
+  return readAnswer(response, custodianCopySchema);
 }
 
 // F-05 active loans in the custodian's labs, earliest due date first (SDS 5.2).
@@ -272,4 +273,13 @@ export async function updateEquipmentType(
     body: JSON.stringify(body),
   });
   return readAnswer(response, custodianEquipmentTypeSchema);
+}
+
+// F-13: add a copy to an equipment type in the custodian's labs.
+export async function createCopy(body: CreateCopyBody): Promise<CustodianCopy> {
+  const response = await send('/api/custodian/copies', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return readAnswer(response, custodianCopySchema);
 }
