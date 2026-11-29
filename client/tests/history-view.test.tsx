@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -167,5 +167,57 @@ describe('TEST-F14-07 the history page (AC-F14-07, FR-17, SR-02)', () => {
 
     expect(await screen.findByText('EMB-ARD-001 (Arduino Uno R3)')).toBeInTheDocument();
     expect(attempts).toBe(2);
+  });
+});
+
+describe('TEST-F14-08 a Load more answer after the filter changed (AC-F14-07)', () => {
+  // The first page has a next page. Its answer is held back until the filter is Loans.
+  function stubHeldNextPage(answer: () => Response) {
+    let release!: () => void;
+    const held = new Promise<Response>((resolve) => {
+      release = () => resolve(answer());
+    });
+    stubApi({
+      'GET /api/auth/me': () => json(custodian),
+      [ALL]: () => json({ items: [requestEntry, copyEntry], nextBeforeId: 8 }),
+      [`${ALL}?beforeId=8`]: () => held,
+      [`${ALL}?entityType=LOAN`]: () => json({ items: [loanEntry], nextBeforeId: null }),
+    });
+    return () => release();
+  }
+
+  async function loadMoreThenFilterLoans(release: () => void) {
+    renderApp();
+    await screen.findByText('Request #3: Oscilloscope for Mali Chai');
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    await userEvent.selectOptions(screen.getByLabelText('Type'), 'Loans');
+    expect(await screen.findByText('Loan #2: EMB-ARD-004 to Mali Chai')).toBeInTheDocument();
+    await act(async () => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+  }
+
+  it('drops the held page when it arrives', async () => {
+    const release = stubHeldNextPage(() => json({ items: [maintenanceEntry], nextBeforeId: null }));
+
+    await loadMoreThenFilterLoans(release);
+
+    expect(screen.getByText('Loan #2: EMB-ARD-004 to Mali Chai')).toBeInTheDocument();
+    expect(screen.queryByText('EMB-ARD-003 (Arduino Uno R3)')).toBeNull();
+    expect(screen.queryByText('Request #3: Oscilloscope for Mali Chai')).toBeNull();
+    expect(screen.queryByText('EMB-ARD-001 (Arduino Uno R3)')).toBeNull();
+  });
+
+  it('drops the held failure without the Load more message', async () => {
+    const release = stubHeldNextPage(() =>
+      json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong.' } }, 500),
+    );
+
+    await loadMoreThenFilterLoans(release);
+
+    expect(screen.getByText('Loan #2: EMB-ARD-004 to Mali Chai')).toBeInTheDocument();
+    expect(screen.queryByText('Could not load more history.')).toBeNull();
+    expect(screen.queryByText('Request #3: Oscilloscope for Mali Chai')).toBeNull();
   });
 });
