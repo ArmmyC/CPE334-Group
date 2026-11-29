@@ -16,7 +16,7 @@ const lab = { id: 1, name: 'Embedded Systems Lab' };
 function item(
   id: number,
   status: 'ACTIVE' | 'RETURNED',
-  extra: { returnNote?: string; renewed?: boolean } = {},
+  extra: { returnNote?: string; renewed?: boolean; overdue?: boolean } = {},
 ) {
   return {
     id,
@@ -27,6 +27,7 @@ function item(
     checkedOutAt: '2026-11-03T08:30:00.000Z',
     dueDate: '2026-11-10',
     status,
+    overdue: extra.overdue ?? false,
     returnedAt: status === 'RETURNED' ? '2026-11-09T05:00:00.000Z' : null,
     returnNote: extra.returnNote ?? null,
     renewed: extra.renewed ?? false,
@@ -65,14 +66,14 @@ const asCustodian = { 'GET /api/auth/me': () => json(custodian) };
 const COPY = 'GET /api/custodian/copies/11/loans';
 const BORROWER = 'GET /api/custodian/borrowers/3/loans';
 
-describe('TEST-F18-05 the loan history pages (AC-F18-05, FR-20, SR-02)', () => {
+describe('TEST-F18-07 the loan history pages (AC-F18-07, FR-20, SR-02)', () => {
   it('shows the loans of a copy with status, return time, note, and the renewed mark', async () => {
     stubApi({
       ...asCustodian,
       [COPY]: () =>
         json({
           items: [
-            item(9, 'ACTIVE', { renewed: true }),
+            item(9, 'ACTIVE', { renewed: true, overdue: true }),
             item(8, 'RETURNED', { returnNote: 'Scratched case.' }),
           ],
           nextBeforeId: null,
@@ -80,12 +81,18 @@ describe('TEST-F18-05 the loan history pages (AC-F18-05, FR-20, SR-02)', () => {
     });
     renderApp('/custodian/copies/11/loans');
 
-    expect(await screen.findByRole('heading', { name: 'Loan history of a copy' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Loans of copy EMB-1' })).toBeVisible();
     const active = (await screen.findAllByRole('row'))[1]!;
     expect(within(active).getByText('Active')).toBeInTheDocument();
     expect(within(active).getByText('Renewed')).toBeInTheDocument();
+    expect(within(active).getByText('Overdue')).toBeInTheDocument();
+    expect(within(active).getByRole('link', { name: 'Arisa Kittipong' })).toHaveAttribute(
+      'href',
+      '/custodian/borrowers/3/loans',
+    );
     const returned = screen.getByText('Scratched case.').closest('tr')!;
     expect(within(returned).getByText('Returned')).toBeInTheDocument();
+    expect(within(returned).queryByText('Overdue')).toBeNull();
     expect(within(returned).getByText('Arisa Kittipong')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
@@ -100,9 +107,13 @@ describe('TEST-F18-05 the loan history pages (AC-F18-05, FR-20, SR-02)', () => {
     renderApp('/custodian/borrowers/3/loans');
 
     expect(
-      await screen.findByRole('heading', { name: 'Loan history of a borrower' }),
+      await screen.findByRole('heading', { name: 'Loans of borrower Arisa Kittipong' }),
     ).toBeVisible();
     await screen.findByText('Active');
+    expect(screen.getByRole('link', { name: 'EMB-1' })).toHaveAttribute(
+      'href',
+      '/custodian/copies/11/loans',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
 
     expect(await screen.findByText('Older loan.')).toBeInTheDocument();
@@ -118,6 +129,7 @@ describe('TEST-F18-05 the loan history pages (AC-F18-05, FR-20, SR-02)', () => {
     renderApp('/custodian/copies/11/loans');
 
     expect(await screen.findByText('No loans yet.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Loans of copy' })).toBeVisible();
   });
 
   it('shows the error with a Retry button that sends the request again', async () => {
@@ -127,13 +139,16 @@ describe('TEST-F18-05 the loan history pages (AC-F18-05, FR-20, SR-02)', () => {
       [COPY]: () => {
         attempts += 1;
         return attempts === 1
-          ? json({ error: { code: 'NOT_FOUND', message: 'This copy could not be found.' } }, 404)
+          ? json(
+              { error: { code: 'SERVICE_BUSY', message: 'The service is busy. Try again.' } },
+              503,
+            )
           : json({ items: [item(9, 'ACTIVE')], nextBeforeId: null });
       },
     });
     renderApp('/custodian/copies/11/loans');
 
-    expect(await screen.findByText('This copy could not be found.')).toBeInTheDocument();
+    expect(await screen.findByText('The service is busy. Try again.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByText('Active')).toBeInTheDocument();
@@ -161,7 +176,7 @@ describe('TEST-F18-05 the loan history pages (AC-F18-05, FR-20, SR-02)', () => {
 
     await userEvent.click(await screen.findByRole('link', { name: 'History of EMB-1' }));
 
-    expect(await screen.findByRole('heading', { name: 'Loan history of a copy' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Loans of copy EMB-1' })).toBeVisible();
   });
 
   it('opens the borrower history from the borrower name on the active loans page', async () => {
@@ -191,7 +206,60 @@ describe('TEST-F18-05 the loan history pages (AC-F18-05, FR-20, SR-02)', () => {
     await userEvent.click(await screen.findByRole('link', { name: 'Arisa Kittipong' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Loan history of a borrower' }),
+      await screen.findByRole('heading', { name: 'Loans of borrower Arisa Kittipong' }),
     ).toBeVisible();
+  });
+
+  it.each([
+    ['copies/11', COPY, 'Copy not found.', 'This copy could not be found.'],
+    [
+      'borrowers/abc',
+      'GET /api/custodian/borrowers/abc/loans',
+      'Borrower not found.',
+      'This borrower could not be found.',
+    ],
+  ])('shows the not found message for /custodian/%s/loans', async (path, key, shown, server) => {
+    stubApi({
+      ...asCustodian,
+      [key]: () => json({ error: { code: 'NOT_FOUND', message: server } }, 404),
+    });
+    renderApp(`/custodian/${path}/loans`);
+
+    expect(await screen.findByText(shown)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
+  it('keeps the list and shows a message when Load more fails', async () => {
+    stubApi({
+      ...asCustodian,
+      [BORROWER]: () => json({ items: [item(9, 'ACTIVE')], nextBeforeId: 9 }),
+      [`${BORROWER}?beforeId=9`]: () =>
+        json({ error: { code: 'SERVICE_BUSY', message: 'The service is busy. Try again.' } }, 503),
+    });
+    renderApp('/custodian/borrowers/3/loans');
+    await screen.findByText('Active');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+
+    expect(await screen.findByText('Could not load more loans.')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeEnabled();
+  });
+
+  it('checks the session again on a 401 and shows the Log in page (SDS 4.2)', async () => {
+    let ended = false;
+    stubApi({
+      'GET /api/auth/me': () =>
+        ended
+          ? json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in to continue.' } }, 401)
+          : json(custodian),
+      [COPY]: () => {
+        ended = true;
+        return json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in to continue.' } }, 401);
+      },
+    });
+    renderApp('/custodian/copies/11/loans');
+
+    expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument();
   });
 });

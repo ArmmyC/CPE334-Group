@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { apiErrorSchema } from '@cpe334-group/shared';
 import { prisma } from '../src/db.js';
 import { resetDatabase } from './helpers/database.js';
-import { createAccount, createTestApp, logIn, sessionCookie } from './helpers/app.js';
+import { createAccount, createTestApp, fixedClock, logIn, sessionCookie } from './helpers/app.js';
 import { createCopy, createEquipmentType, createRequest } from './helpers/fixtures.js';
 
 beforeEach(async () => {
@@ -20,8 +20,8 @@ type Account = Awaited<ReturnType<typeof createAccount>>;
 const signIn = async (app: App, account: Account) =>
   sessionCookie(await logIn(app, account.email))!;
 
-async function setUp() {
-  const app = createTestApp();
+async function setUp(clockTime?: Date) {
+  const app = createTestApp(clockTime ? { clock: fixedClock(clockTime) } : {});
   const custodian = await createAccount('CUSTODIAN');
   const borrower = await createAccount('BORROWER');
   const labA = await prisma.lab.create({ data: { name: 'Lab A' } });
@@ -39,7 +39,12 @@ async function loan(
   custodianId: number,
   typeId: number,
   checkedOut: string,
-  extra: { status?: 'ACTIVE' | 'RETURNED'; returnNote?: string; renewedAt?: Date } = {},
+  extra: {
+    status?: 'ACTIVE' | 'RETURNED';
+    returnNote?: string;
+    renewedAt?: Date;
+    dueDate?: string;
+  } = {},
 ) {
   const fulfilled = await createRequest(borrowerId, typeId, 'FULFILLED');
   const returned = extra.status === 'RETURNED';
@@ -50,7 +55,7 @@ async function loan(
       borrowerId,
       checkedOutById: custodianId,
       checkedOutAt: new Date(checkedOut),
-      dueDate: new Date('2026-11-13T00:00:00.000Z'),
+      dueDate: new Date(`${extra.dueDate ?? '2026-11-13'}T00:00:00.000Z`),
       status: extra.status ?? 'ACTIVE',
       returnedAt: returned ? new Date('2026-11-12T03:00:00.000Z') : null,
       returnedById: returned ? custodianId : null,
@@ -106,12 +111,14 @@ describe('TEST-F18-01 the loans of one copy (AC-F18-01, FR-20)', () => {
       checkedOutAt: '2026-11-09T03:00:00.000Z',
       dueDate: '2026-11-13',
       status: 'ACTIVE',
+      overdue: false,
+      renewed: true,
       returnedAt: null,
       returnNote: null,
-      renewed: true,
     });
     expect(response.body.items[1]).toMatchObject({
       status: 'RETURNED',
+      overdue: false,
       returnedAt: '2026-11-12T03:00:00.000Z',
       returnNote: 'Scratched.',
       renewed: false,
@@ -161,12 +168,32 @@ describe('TEST-F18-03 access and ids (AC-F18-03, NFR-03)', () => {
     expect((await copyHistory(app, cookie, 99999)).status).toBe(404);
     expect((await copyHistory(app, cookie, 'abc')).status).toBe(404);
     expect((await borrowerHistory(app, cookie, 'abc')).status).toBe(404);
+    for (const id of ['0', '2147483648', '1.5']) {
+      expect((await copyHistory(app, cookie, id)).status, `copy ${id}`).toBe(404);
+      expect((await borrowerHistory(app, cookie, id)).status, `borrower ${id}`).toBe(404);
+    }
     expect((await copyHistory(app, borrowerCookie, foreign.id)).status).toBe(403);
     expect((await borrowerHistory(app, borrowerCookie, borrower.id)).status).toBe(403);
     expect((await request(app).get(`/api/custodian/copies/${foreign.id}/loans`)).status).toBe(401);
     expect((await request(app).get(`/api/custodian/borrowers/${borrower.id}/loans`)).status).toBe(
       401,
     );
+  });
+});
+
+describe('TEST-F18-03 a borrower id does not reveal the borrower (AC-F18-03, NFR-03)', () => {
+  it('answers a borrower with only Lab B loans and a missing user the same way', async () => {
+    const { app, custodian, borrower, typeB, cookie } = await setUp();
+    const theirs = await createCopy(typeB.id, 'T-2');
+    await loan(theirs.id, borrower.id, custodian.id, typeB.id, '2026-11-03T03:00:00Z');
+
+    const existing = await borrowerHistory(app, cookie, borrower.id);
+    const missing = await borrowerHistory(app, cookie, 2147483647);
+
+    expect(existing.status).toBe(200);
+    expect(missing.status).toBe(200);
+    expect(existing.body).toEqual({ items: [], nextBeforeId: null });
+    expect(missing.body).toEqual(existing.body);
   });
 });
 
@@ -210,22 +237,107 @@ describe('TEST-F18-04 paging (AC-F18-04)', () => {
     expect(seen).toEqual([ids[6], ids[5], ids[4], ids[3], ids[2], ids[1], ids[0]]);
   });
 
-  it('refuses bad limit, beforeId, and unknown parameters', async () => {
-    const { app, typeA, cookie } = await setUp();
+  it('gives an empty last page for a cursor outside the scope', async () => {
+    const { app, custodian, borrower, typeA, typeB, cookie } = await setUp();
+    const mine = await createCopy(typeA.id, 'C-1');
+    const theirs = await createCopy(typeB.id, 'C-2');
+    await loan(mine.id, borrower.id, custodian.id, typeA.id, '2026-11-02T03:00:00Z');
+    const foreign = await loan(
+      theirs.id,
+      borrower.id,
+      custodian.id,
+      typeB.id,
+      '2026-11-03T03:00:00Z',
+    );
+
+    for (const response of [
+      await copyHistory(app, cookie, mine.id, `?beforeId=${foreign.id}`),
+      await borrowerHistory(app, cookie, borrower.id, `?beforeId=${foreign.id}`),
+    ]) {
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ items: [], nextBeforeId: null });
+    }
+  });
+});
+
+describe('TEST-F18-05 query checks (AC-F18-05, SDS 5.1)', () => {
+  it('refuses each bad parameter with 400 and the F-14 message', async () => {
+    const { app, borrower, typeA, cookie } = await setUp();
     const copy = await createCopy(typeA.id, 'Q-1');
 
-    for (const query of [
-      '?limit=0',
-      '?limit=101',
-      '?limit=x',
-      '?beforeId=0',
-      '?beforeId=x',
-      '?x=1',
-    ]) {
-      const response = await copyHistory(app, cookie, copy.id, query);
-      expect(response.status, query).toBe(400);
-      expect(apiErrorSchema.parse(response.body).error.code).toBe('VALIDATION_ERROR');
+    const cases: [string, string, string][] = [
+      ['?limit=0', 'limit', 'Use a whole number from 1 to 100.'],
+      ['?limit=101', 'limit', 'Use a whole number from 1 to 100.'],
+      ['?limit=abc', 'limit', 'Use a whole number from 1 to 100.'],
+      ['?beforeId=0', 'beforeId', 'Use a positive whole number.'],
+      ['?beforeId=x', 'beforeId', 'Use a positive whole number.'],
+      ['?limit=1&limit=2', 'limit', 'Use one value.'],
+      ['?foo=1', 'foo', 'Unknown parameter.'],
+    ];
+    for (const [query, field, message] of cases) {
+      for (const response of [
+        await copyHistory(app, cookie, copy.id, query),
+        await borrowerHistory(app, cookie, borrower.id, query),
+      ]) {
+        expect(response.status, query).toBe(400);
+        const body = apiErrorSchema.parse(response.body);
+        expect(body.error.code, query).toBe('VALIDATION_ERROR');
+        expect(body.error.fields, query).toEqual({ [field]: message });
+      }
     }
     expect((await copyHistory(app, cookie, copy.id, '?limit=100')).status).toBe(200);
+  });
+});
+
+describe('TEST-F18-06 overdue (AC-F18-06, BR-09)', () => {
+  it('marks only an Active loan past its due date in Asia/Bangkok', async () => {
+    // 2026-11-13 12:00 in Asia/Bangkok.
+    const { app, custodian, borrower, typeA, cookie } = await setUp(
+      new Date('2026-11-13T05:00:00.000Z'),
+    );
+    const copies = [
+      await createCopy(typeA.id, 'O-1'),
+      await createCopy(typeA.id, 'O-2'),
+      await createCopy(typeA.id, 'O-3'),
+    ];
+    const late = await loan(
+      copies[0]!.id,
+      borrower.id,
+      custodian.id,
+      typeA.id,
+      '2026-11-05T03:00:00Z',
+      {
+        dueDate: '2026-11-12',
+      },
+    );
+    const dueToday = await loan(
+      copies[1]!.id,
+      borrower.id,
+      custodian.id,
+      typeA.id,
+      '2026-11-04T03:00:00Z',
+      {
+        dueDate: '2026-11-13',
+      },
+    );
+    const returned = await loan(
+      copies[2]!.id,
+      borrower.id,
+      custodian.id,
+      typeA.id,
+      '2026-11-01T03:00:00Z',
+      {
+        status: 'RETURNED',
+        dueDate: '2026-11-01',
+      },
+    );
+
+    const response = await borrowerHistory(app, cookie, borrower.id);
+
+    expect(response.status).toBe(200);
+    const overdue = Object.fromEntries(
+      response.body.items.map((i: { id: number; overdue: boolean }) => [i.id, i.overdue]),
+    );
+    expect(overdue).toEqual({ [late.id]: true, [dueToday.id]: false, [returned.id]: false });
   });
 });
