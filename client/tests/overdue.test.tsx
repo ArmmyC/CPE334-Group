@@ -41,6 +41,7 @@ function custodianLoan(id: number, tag: string, dueDate: string, overdue: boolea
     dueDate,
     status: 'ACTIVE',
     overdue,
+    renewed: false,
   };
 }
 
