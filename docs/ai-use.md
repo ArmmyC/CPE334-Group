@@ -102,3 +102,43 @@ This section covers 21 to 29 November. It lists only Bank848's sessions. ArmmyC 
 - **Tests.** CI ran on every pull request into `sprint-2` and `main` in this period.
 - **A process mistake.** Much of the Sprint 2 and Sprint 3 code, and the first CR-L7-01 code, was written before the teammate saw the contract. A later review can't repair that order, and the reports say so.
 - **A limit that held.** A safety hook blocked an unauthenticated `POST` that Claude tried to send to the deployed return route. The check was not run another way, and it is recorded as not run. The automated suite covers the borrower refusal.
+
+## ArmmyC: Sprint 2, Lab 6 follow-up and Lab 7
+
+This section covers 21 to 29 November and lists only ArmmyC's sessions. Dates are Bangkok time. ArmmyC used two Claude Code sessions in this period: an author session for drafts and handed-over features, and a reviewer session for Bank848's pull requests. From 29 November the author session does not merge.
+
+| Date | Tool | Task assisted | Checked by |
+| --- | --- | --- | --- |
+| 2026-11-21 | Claude Code, reviewer session | Reviews of the NG-F02 follow-up (#48) and the rc.4 release (#51). | ArmmyC read each review before it was posted ("post it") and gave each merge instruction. Changes were requested on #48 before the approval. |
+| 2026-11-21 | Claude Code | Reading Bank848's Lab 6 handoff, listing the author and the merger of each pull request with `gh`, and drafting the Lab 6 appendix wording about merges. | The list comes from GitHub's `author` and `mergedBy` fields. It shows that #25, #26, #43, #44 and #46 were merged by their author after ArmmyC's approval. |
+| 2026-11-24 to 2026-11-26 | Claude Code, reviewer session | Reviews of the large Sprint 2 branch (#53, #54), the #52 fix (#69) and F-08 (#70). | ArmmyC agreed with the points before they were posted. #53 and #54 were closed and split. ArmmyC merged #69. |
+| 2026-11-28 | Claude Code | Merging #70 after the approval of 26 November, and collecting the Lab 7 Part C metrics (Issues, pull requests, CI runs and test counts) with `gh`. | Each number in the draft has its query or run ID. One count of pull requests by target branch was wrong in the second draft and was recounted. |
+| 2026-11-28 to 2026-11-29 | Claude Code | Drafts of Lab 7 Part C and Part D and Deliverable 2 Part A, and a check of the drafts against the Lab 7 handout and the announcement that no instructor or TA approval is needed. | ArmmyC reads the drafts before submission. Bank848 combines them into the reports. |
+| 2026-11-29 | Claude Code, reviewer session with the humanizer skill | Review of CR-L7-01 (#71) against the Lab 7 handout, then watching Bank848's pull requests and reviewing and merging #77 to #82. | ArmmyC set the rule in the session: review, approve, wait for one reply from Bank848, then merge. After that the session posted the reviews and merged without asking ArmmyC about each one. Changes were requested on #71, #78, #81 and #82 before approval, and CI passed before each merge. |
+| 2026-11-29 | Claude Code | F-15 login rate limit (#72), handed over by Bank848: contract versions 0.2 and 0.3, TEST-F15-10 (red, then green), the pull request text and the replies to the review. | Bank848 reviewed and merged it. |
+| 2026-11-29 | Claude Code | F-14 status history view (#83), handed over by Bank848: contract versions 0.2 and 0.3, a cursor test, the rebase onto `sprint-2`, TEST-F14-08 (red, then green) with the Load more fix, the pull request text and the reply to the review. | Bank848 requested changes, then approved and merged it. |
+| 2026-11-29 | Claude Code | This section: dates and prompts taken from the session transcripts and from GitHub. | ArmmyC read it before the pull request. Bank848 reviews it. |
+
+### Representative prompts
+
+| Date | Prompt | What it produced |
+| --- | --- | --- |
+| 2026-11-21 | "Check PR merges" | The table of author and merger for every pull request, used in the Lab 6 appendix. |
+| 2026-11-24 | "go review https://github.com/ArmmyC/CPE334-Group/pull/53 https://github.com/ArmmyC/CPE334-Group/pull/54" | The reviews that led to closing the large branch and splitting it into one pull request per feature. |
+| 2026-11-28 | "what is refresh lab 7 metric mean?", then "yes do it" | An explanation, then the Part C metrics with their sources and dates. |
+| 2026-11-28 | "do The real retro questions, and a check of the whole draft against the Lab 7 handout. and also check with Lab7 requirement too" | The gap check of the drafts against each Lab 7 section. |
+| 2026-11-29 | "So For this session, your job is reviewer so is it possible for you to monitor the github pr from bank and review it? with reference to Lab7 Labsheet." | The reviewer session that watched and reviewed Bank848's pull requests. |
+| 2026-11-29 | "So I have another session as reviewer and is the one who merge, for this session, you are developer" | The split between the two sessions. The author session stopped merging. |
+| 2026-11-29 | "Fix in #72 now" | The fixes for Bank848's review points on F-15. |
+| 2026-11-29 | "Yes, fix it here" | The F-14 Load more fix: contract row, red test, then the code. |
+
+### How the output was checked and corrected
+
+- **Red before green.** ArmmyC's code changes have a failing test commit before the fix: TEST-F15-10 (41c302a, then 39f99a4) and TEST-F14-08 (3a1ebc9, then 79937bf). The full suites were run locally against a PostgreSQL test database, and CI ran on every pull request.
+- **Wrong output that was caught.**
+  - The first TEST-F15-10 replaced Prisma's `$transaction` with a spy, which broke its return value. That test failed for the wrong reason. It was replaced with a wrapper that passes each call through, and the red commit has the right failure.
+  - The second Part C draft had wrong counts of pull requests by target branch. They were recounted from `gh`.
+  - The F-14 pull request first listed the Load more race as open but not blocking. Bank848's review asked for the fix before merge, and it was fixed in the same pull request.
+- **Review independence.** Bank848 drafted F-14 and F-15 with Claude before handing them over, then reviewed ArmmyC's pull requests for them. Both pull requests and Bank848's reviews say so.
+- **Process mistakes.** The reviewer session posted reviews and merged #77 to #82 without asking ArmmyC about each one. A local timing failure of TEST-F02-01 was reported in #72. The test was not skipped or changed, and it passed in CI.
+- **Rules kept outside the model.** Nobody merges their own pull request (`CLAUDE.md`). Before each write to GitHub the session checks that the active `gh` account is ArmmyC, because another process switched it more than once. The `demo` deployment needs Bank848's approval in GitHub, and ArmmyC's account cannot give it.
