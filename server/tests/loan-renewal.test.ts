@@ -3,7 +3,15 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { apiErrorSchema } from '@cpe334-group/shared';
 import { prisma } from '../src/db.js';
 import { resetDatabase } from './helpers/database.js';
-import { createAccount, createTestApp, fixedClock, logIn, sessionCookie } from './helpers/app.js';
+import type { Clock } from '../src/clock.js';
+import {
+  allowedOrigin,
+  createAccount,
+  createTestApp,
+  fixedClock,
+  logIn,
+  sessionCookie,
+} from './helpers/app.js';
 import { createCopy, createEquipmentType, createRequest } from './helpers/fixtures.js';
 
 beforeEach(async () => {
@@ -23,8 +31,7 @@ const now = new Date('2026-11-10T05:00:00.000Z');
 const signIn = async (app: App, account: Account) =>
   sessionCookie(await logIn(app, account.email))!;
 
-async function setUp(clockTime = now) {
-  const clock = fixedClock(clockTime);
+async function setUp(clockTime = now, clock: Clock = fixedClock(clockTime)) {
   const app = createTestApp({ clock });
   const custodian = await createAccount('CUSTODIAN');
   const borrower = await createAccount('BORROWER');
@@ -68,6 +75,26 @@ async function activeLoan(
 function renew(app: App, cookie: string | undefined, id: number | string) {
   const call = request(app).post(`/api/custodian/loans/${id}/renew`);
   return cookie ? call.set('Cookie', cookie) : call;
+}
+
+function returnLoan(app: App, cookie: string, id: number) {
+  return request(app)
+    .post(`/api/custodian/loans/${id}/return`)
+    .set('Cookie', cookie)
+    .send({ note: 'Fine.' });
+}
+
+// Waits until another connection is blocked on a row lock, so the test knows the renewal has
+// passed its checks and is waiting in the conditional update.
+async function waitForLockWait() {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const rows = await prisma.$queryRaw<{ waiting: number }[]>`
+      SELECT count(*)::int AS waiting FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    if ((rows[0]?.waiting ?? 0) > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error('The renewal never waited on the loan row.');
 }
 
 describe('TEST-F16-01 a custodian renews an active loan (AC-F16-01, FR-18, BR-14)', () => {
@@ -176,6 +203,70 @@ describe('TEST-F16-04 a returned loan is not renewed (AC-F16-04)', () => {
     expect(response.status).toBe(409);
     expect(apiErrorSchema.parse(response.body).error.code).toBe('INVALID_STATUS');
   });
+
+  // Contract 1.3 step 3: the loan was Active when the renewal read it, and a return committed
+  // before the conditional update. The row lock holds the update until the return commits.
+  it('gives INVALID_STATUS, not ALREADY_RENEWED, when a return wins after the checks', async () => {
+    const { app, custodian, borrower, typeA } = await setUp();
+    const { loan, copy } = await activeLoan(typeA.id, borrower.id, custodian.id, 'R-2');
+    const cookie = await signIn(app, custodian);
+
+    let renewal: Promise<request.Response> | undefined;
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM loan WHERE id = ${loan.id} FOR UPDATE`;
+        renewal = renew(app, cookie, loan.id).then((response) => response);
+        await waitForLockWait();
+        await tx.loan.update({
+          where: { id: loan.id },
+          data: {
+            status: 'RETURNED',
+            returnedAt: now,
+            returnedById: custodian.id,
+            returnNote: 'Fine.',
+          },
+        });
+        await tx.copy.update({ where: { id: copy.id }, data: { status: 'AVAILABLE' } });
+      },
+      { timeout: 15000 },
+    );
+    const response = await renewal!;
+
+    expect(response.status).toBe(409);
+    expect(apiErrorSchema.parse(response.body).error.code).toBe('INVALID_STATUS');
+    const stored = await prisma.loan.findUniqueOrThrow({ where: { id: loan.id } });
+    expect(stored.renewedAt).toBeNull();
+    expect(stored.dueDate.toISOString().slice(0, 10)).toBe('2026-11-13');
+    expect(await prisma.statusHistory.count()).toBe(0);
+  });
+
+  it('never gives ALREADY_RENEWED when a renewal and a return start together', async () => {
+    const { app, custodian, borrower, typeA } = await setUp();
+    const loans = [];
+    for (let index = 0; index < 10; index += 1) {
+      loans.push((await activeLoan(typeA.id, borrower.id, custodian.id, `P-${index}`)).loan);
+    }
+    const cookie = await signIn(app, custodian);
+
+    const pairs = await Promise.all(
+      loans.map((loan) =>
+        Promise.all([renew(app, cookie, loan.id), returnLoan(app, cookie, loan.id)]),
+      ),
+    );
+
+    for (const [renewal, returned] of pairs) {
+      expect(returned.status).toBe(200);
+      if (renewal.status !== 200) {
+        expect(renewal.status).toBe(409);
+        expect(apiErrorSchema.parse(renewal.body).error.code).toBe('INVALID_STATUS');
+      }
+    }
+    expect(
+      await prisma.loan.count({
+        where: { id: { in: loans.map((loan) => loan.id) }, status: 'RETURNED' },
+      }),
+    ).toBe(10);
+  });
 });
 
 describe('TEST-F16-05 access and scope (AC-F16-05, BR-15, NFR-03)', () => {
@@ -193,6 +284,19 @@ describe('TEST-F16-05 access and scope (AC-F16-05, BR-15, NFR-03)', () => {
     const stored = await prisma.loan.findUniqueOrThrow({ where: { id: loan.id } });
     expect(stored.renewedAt).toBeNull();
     expect(stored.dueDate.toISOString().slice(0, 10)).toBe('2026-11-13');
+  });
+
+  it('refuses a request from another origin with 403 INVALID_ORIGIN (SDS 7.4)', async () => {
+    const { app, custodian, borrower, typeA } = await setUp();
+    const { loan } = await activeLoan(typeA.id, borrower.id, custodian.id, 'O-1');
+    const cookie = await signIn(app, custodian);
+
+    const refused = await renew(app, cookie, loan.id).set('Origin', 'https://evil.example');
+
+    expect(refused.status).toBe(403);
+    expect(apiErrorSchema.parse(refused.body).error.code).toBe('INVALID_ORIGIN');
+    expect((await prisma.loan.findUniqueOrThrow({ where: { id: loan.id } })).renewedAt).toBeNull();
+    expect((await renew(app, cookie, loan.id).set('Origin', allowedOrigin)).status).toBe(200);
   });
 });
 
@@ -216,6 +320,23 @@ describe('TEST-F16-06 history (AC-F16-06, FR-17)', () => {
       newStatus: 'ACTIVE',
       actorId: custodian.id,
     });
+  });
+
+  // Contract 1.3: the clock is read once, so renewed_at and the history row agree.
+  it('writes renewed_at and the history time from one clock reading', async () => {
+    let time = now.getTime();
+    const tickingClock: Clock = { now: () => new Date((time += 1)) };
+    const { app, custodian, borrower, typeA } = await setUp(now, tickingClock);
+    const { loan } = await activeLoan(typeA.id, borrower.id, custodian.id, 'H-3');
+    const cookie = await signIn(app, custodian);
+
+    const response = await renew(app, cookie, loan.id);
+
+    expect(response.status).toBe(200);
+    const stored = await prisma.loan.findUniqueOrThrow({ where: { id: loan.id } });
+    const row = await prisma.statusHistory.findFirstOrThrow({ where: { entityId: loan.id } });
+    expect(response.body.renewedAt).toBe(stored.renewedAt?.toISOString());
+    expect(row.createdAt.toISOString()).toBe(stored.renewedAt?.toISOString());
   });
 });
 

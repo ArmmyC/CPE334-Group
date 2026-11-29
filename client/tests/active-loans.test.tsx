@@ -39,6 +39,7 @@ function loan(
     dueDate,
     status: 'ACTIVE',
     overdue: false,
+    renewed: false,
   };
 }
 

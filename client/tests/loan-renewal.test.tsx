@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -30,6 +30,10 @@ function loan(id: number, assetTag: string, dueDate: string, renewed: boolean) {
 
 type Handler = (init?: RequestInit) => Response | Promise<Response>;
 
+function errorBody(status: number, code: string, message: string) {
+  return json({ error: { code, message } }, status);
+}
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -57,7 +61,17 @@ function renderApp() {
 }
 
 const LIST = 'GET /api/custodian/loans';
+const RENEW = 'POST /api/custodian/loans/7/renew';
 const asCustodian = { 'GET /api/auth/me': () => json(custodian) };
+
+function listCalls(fetchMock: ReturnType<typeof stubApi>) {
+  return fetchMock.mock.calls.filter(([input]) => String(input) === '/api/custodian/loans').length;
+}
+
+async function clickRenew() {
+  await screen.findByText('EMB-1');
+  await userEvent.click(screen.getByRole('button', { name: 'Renew' }));
+}
 
 describe('TEST-F16-07 the renew button (AC-F16-07, FR-18, SR-02)', () => {
   it('shows Renewed instead of a button for a renewed loan', async () => {
@@ -103,35 +117,109 @@ describe('TEST-F16-07 the renew button (AC-F16-07, FR-18, SR-02)', () => {
   });
 
   it('shows the server message on a 409 and reloads the list', async () => {
-    stubApi({
+    const fetchMock = stubApi({
       ...asCustodian,
       [LIST]: () => json({ items: [loan(7, 'EMB-1', '2026-11-13', false)] }),
-      'POST /api/custodian/loans/7/renew': () =>
-        json(
-          { error: { code: 'LOAN_OVERDUE', message: 'An overdue loan cannot be renewed.' } },
-          409,
-        ),
+      [RENEW]: () => errorBody(409, 'LOAN_OVERDUE', 'An overdue loan cannot be renewed.'),
     });
     renderApp();
-    await screen.findByText('EMB-1');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Renew' }));
+    await clickRenew();
 
     expect(await screen.findByText('An overdue loan cannot be renewed.')).toBeInTheDocument();
+    await waitFor(() => expect(listCalls(fetchMock)).toBe(2));
   });
 
-  it('shows Loan not found on a 404', async () => {
+  it('shows Loan not found on a 404 and reloads the list', async () => {
+    const fetchMock = stubApi({
+      ...asCustodian,
+      [LIST]: () => json({ items: [loan(7, 'EMB-1', '2026-11-13', false)] }),
+      [RENEW]: () => errorBody(404, 'NOT_FOUND', 'This loan could not be found.'),
+    });
+    renderApp();
+
+    await clickRenew();
+
+    expect(await screen.findByText('Loan not found.')).toBeInTheDocument();
+    await waitFor(() => expect(listCalls(fetchMock)).toBe(2));
+  });
+
+  it('checks the session again on a 401 and shows the Log in page (SDS 4.2)', async () => {
+    let ended = false;
+    stubApi({
+      'GET /api/auth/me': () =>
+        ended ? errorBody(401, 'UNAUTHENTICATED', 'Sign in to continue.') : json(custodian),
+      [LIST]: () => json({ items: [loan(7, 'EMB-1', '2026-11-13', false)] }),
+      [RENEW]: () => {
+        ended = true;
+        return errorBody(401, 'UNAUTHENTICATED', 'Sign in to continue.');
+      },
+    });
+    renderApp();
+
+    await clickRenew();
+
+    expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument();
+    expect(screen.queryByText('Could not reach the server.')).toBeNull();
+  });
+
+  it('shows the unreadable answer message and reloads when a 200 body is unreadable', async () => {
+    let renewed = false;
+    const fetchMock = stubApi({
+      ...asCustodian,
+      [LIST]: () => json({ items: [loan(7, 'EMB-1', '2026-11-13', renewed)] }),
+      [RENEW]: () => {
+        renewed = true;
+        return new Response('not json', { status: 200 });
+      },
+    });
+    renderApp();
+
+    await clickRenew();
+
+    expect(
+      await screen.findByText(
+        'The request went through, but the answer was unreadable. Reload to check.',
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(listCalls(fetchMock)).toBe(2));
+    expect(await screen.findByText('Renewed')).toBeInTheDocument();
+  });
+
+  it.each([
+    [503, 'SERVICE_BUSY', 'The service is busy. Try again.'],
+    [403, 'INVALID_ORIGIN', 'This request came from an origin that is not allowed.'],
+  ])(
+    'shows the server message on a %i and keeps the list as it is',
+    async (status, code, message) => {
+      const fetchMock = stubApi({
+        ...asCustodian,
+        [LIST]: () => json({ items: [loan(7, 'EMB-1', '2026-11-13', false)] }),
+        [RENEW]: () => errorBody(status, code, message),
+      });
+      renderApp();
+
+      await clickRenew();
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.queryByText('Could not reach the server.')).toBeNull();
+      expect(listCalls(fetchMock)).toBe(1);
+      expect(screen.getByRole('button', { name: 'Renew' })).toBeEnabled();
+    },
+  );
+
+  it('shows Could not reach the server. only when no answer arrives', async () => {
     stubApi({
       ...asCustodian,
       [LIST]: () => json({ items: [loan(7, 'EMB-1', '2026-11-13', false)] }),
-      'POST /api/custodian/loans/7/renew': () =>
-        json({ error: { code: 'NOT_FOUND', message: 'This loan could not be found.' } }, 404),
+      [RENEW]: () => {
+        throw new TypeError('Failed to fetch');
+      },
     });
     renderApp();
-    await screen.findByText('EMB-1');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Renew' }));
+    await clickRenew();
 
-    expect(await screen.findByText('Loan not found.')).toBeInTheDocument();
+    expect(await screen.findByText('Could not reach the server.')).toBeInTheDocument();
   });
 });
