@@ -96,6 +96,16 @@ async function readAnswer<T>(
   }
 }
 
+// F-17: the query string of the chosen filters. A filter that is off is left out.
+function queryString(filters: Record<string, string | number | boolean | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== false && value !== '') params.set(name, String(value));
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
 export async function fetchHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health');
   return healthResponseSchema.parse(await response.json());
@@ -159,8 +169,12 @@ export async function cancelRequest(id: number): Promise<BorrowRequest> {
 }
 
 // The Pending requests in the custodian's labs, oldest first (F-04).
-export async function fetchPendingRequests(): Promise<PendingRequest[]> {
-  const response = await send('/api/custodian/requests?status=PENDING', { method: 'GET' });
+export async function fetchPendingRequests(
+  filters: { labId?: number; borrowerId?: number } = {},
+): Promise<PendingRequest[]> {
+  const { labId, borrowerId } = filters;
+  const query = queryString({ status: 'PENDING', labId, borrowerId });
+  const response = await send(`/api/custodian/requests${query}`, { method: 'GET' });
   return pendingRequestListSchema.parse(await response.json()).items;
 }
 
@@ -209,10 +223,18 @@ export async function changeCopyStatus(
 }
 
 // F-05 active loans in the custodian's labs, earliest due date first (SDS 5.2).
-export async function fetchActiveLoans(overdueOnly = false): Promise<CustodianLoan[]> {
-  // The parameter is left out when the filter is off, because the API refuses overdue=false (F-10).
-  const path = overdueOnly ? '/api/custodian/loans?overdue=true' : '/api/custodian/loans';
-  const response = await send(path, { method: 'GET' });
+export async function fetchActiveLoans({
+  overdueOnly = false,
+  labId,
+  borrowerId,
+}: {
+  overdueOnly?: boolean;
+  labId?: number;
+  borrowerId?: number;
+} = {}): Promise<CustodianLoan[]> {
+  // A filter that is off is left out, because the API refuses overdue=false (F-10).
+  const query = queryString({ overdue: overdueOnly || undefined, labId, borrowerId });
+  const response = await send(`/api/custodian/loans${query}`, { method: 'GET' });
   return custodianLoansResponseSchema.parse(await response.json()).items;
 }
 
@@ -232,8 +254,17 @@ export async function renewLoan(id: number): Promise<RenewLoanResult> {
 }
 
 // F-02 catalog reads.
-export async function fetchCatalog(): Promise<CatalogResponse> {
-  const response = await send('/api/equipment-types', { method: 'GET' });
+export type CatalogFilters = {
+  q?: string;
+  category?: string;
+  labId?: number;
+  available?: boolean;
+};
+
+export async function fetchCatalog(filters: CatalogFilters = {}): Promise<CatalogResponse> {
+  const { q, category, labId, available } = filters;
+  const query = queryString({ q, category, labId, available });
+  const response = await send(`/api/equipment-types${query}`, { method: 'GET' });
   return catalogResponseSchema.parse(await response.json());
 }
 

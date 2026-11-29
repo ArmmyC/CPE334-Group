@@ -45,14 +45,25 @@ export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clo
     // and the overdue fields agree.
     async listActiveForCustodian(
       custodianId: number,
-      { overdueOnly }: { overdueOnly: boolean },
+      {
+        overdueOnly,
+        labId,
+        borrowerId,
+      }: { overdueOnly: boolean; labId?: number; borrowerId?: number },
     ): Promise<CustodianLoan[]> {
       const now = clock.now();
       const rows = await prisma.loan.findMany({
         where: {
           status: 'ACTIVE',
           ...(overdueOnly && { dueDate: { lt: bangkokToday(now) } }),
-          copy: { equipmentType: { lab: { assignments: { some: { custodianId } } } } },
+          ...(borrowerId && { borrowerId }),
+          // F-17: the lab filter sits next to the assigned-lab scope, so it can only narrow it.
+          copy: {
+            equipmentType: {
+              lab: { assignments: { some: { custodianId } } },
+              ...(labId && { labId }),
+            },
+          },
         },
         select: {
           id: true,

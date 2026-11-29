@@ -13,6 +13,14 @@ import {
   rejectRequest,
 } from './api';
 import { useAuth } from './auth';
+import {
+  CustodianFilterBar,
+  NoMatches,
+  borrowerOptions,
+  hasFilters,
+  type CustodianFilters,
+  type FilterOption,
+} from './FilterBar';
 import { formatDateTime } from './MyRequestsPage';
 
 type CopiesState =
@@ -333,13 +341,19 @@ export function PendingRequestsPage() {
   const [rejecting, setRejecting] = useState<PendingRequest | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  // F-17: the chosen filters stay when the list reloads after a checkout or a rejection.
+  const [filters, setFilters] = useState<CustodianFilters>({});
+  const [borrowers, setBorrowers] = useState<FilterOption[]>([]);
 
   useEffect(() => {
     let active = true;
     setLoadFailed(false);
-    fetchPendingRequests()
+    fetchPendingRequests(filters)
       .then((list) => {
-        if (active) setItems(list);
+        if (!active) return;
+        setItems(list);
+        // The Borrower options come from the last answer with no filter.
+        if (!hasFilters(filters)) setBorrowers(borrowerOptions(list));
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -349,7 +363,16 @@ export function PendingRequestsPage() {
     return () => {
       active = false;
     };
-  }, [attempt, recheck]);
+  }, [attempt, recheck, filters]);
+
+  // Rows of the previous filter are not shown under the new one.
+  function changeFilters(next: CustodianFilters) {
+    setSuccess(null);
+    setNotice(null);
+    setItems(null);
+    setLoadFailed(false);
+    setFilters(next);
+  }
 
   function handleDone(request: PendingRequest, result: CheckoutResult) {
     setSelected(null);
@@ -377,6 +400,8 @@ export function PendingRequestsPage() {
         </button>
       </div>
     );
+  } else if (items.length === 0 && hasFilters(filters)) {
+    body = <NoMatches onClear={() => changeFilters({})} />;
   } else if (items.length === 0) {
     body = <p className="text-body-secondary">No pending requests in your labs.</p>;
   } else {
@@ -440,6 +465,7 @@ export function PendingRequestsPage() {
   return (
     <section>
       <h1 className="h3 mb-3">Pending requests</h1>
+      <CustodianFilterBar borrowers={borrowers} filters={filters} onChange={changeFilters} />
       {success && (
         <div role="status" className="alert alert-success">
           {success}
