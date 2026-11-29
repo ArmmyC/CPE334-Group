@@ -183,6 +183,20 @@ describe('TEST-F11-03 an overdue loan blocks new requests (AC-F11-03, BR-11)', (
     expect(afterMidnight.status).toBe(409);
     expect(codeOf(afterMidnight)).toBe('HAS_OVERDUE_LOAN');
   });
+
+  it('reports the overdue loan first when the limit is also reached', async () => {
+    const { app, custodian, labId } = await setUp();
+    const borrower = await createAccount('BORROWER');
+    await activeLoan(labId, borrower.id, custodian.id, 'LATE', '2026-11-09');
+    await activeLoan(labId, borrower.id, custodian.id, 'L-1');
+    await activeLoan(labId, borrower.id, custodian.id, 'L-2');
+    const { type } = await typeWithCopy(labId, 'WANTED');
+
+    const response = await submit(app, await signIn(app, borrower), type.id);
+
+    expect(response.status).toBe(409);
+    expect(codeOf(response)).toBe('HAS_OVERDUE_LOAN');
+  });
 });
 
 describe('TEST-F11-04 an overdue loan blocks checkout (AC-F11-04, BR-11)', () => {
@@ -225,6 +239,7 @@ describe('TEST-F11-05 returning the overdue loan lifts the block (AC-F11-05, BR-
     const after = await submit(app, cookie, type.id);
 
     expect(before.status).toBe(409);
+    expect(codeOf(before)).toBe('HAS_OVERDUE_LOAN');
     expect(returned.status).toBe(200);
     expect(after.status).toBe(201);
   });
