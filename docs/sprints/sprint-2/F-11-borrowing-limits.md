@@ -2,7 +2,7 @@
 
 Product: Lab Equipment Borrowing System
 Issue: #58
-Owner: @Bank848, taken over from the plan owner @ArmmyC (recorded 2026-11-29). Reviewer: @ArmmyC (changes requested on 0.2; 0.3 awaiting review).
+Owner: @Bank848, taken over from the plan owner @ArmmyC (recorded 2026-11-29). Reviewer: @ArmmyC (0.3 approved 2026-11-29; 0.4 awaiting review).
 Requirements: BR-10, BR-11
 Depends on: F-03 borrow requests (merged), F-04 checkout (merged), F-09 loan return (merged), F-10 overdue status (merged into `sprint-2`)
 Sources: [SRS](../../srs.md) BR-10, BR-11, D-10; [System-Level SDS](../../system-sds.md) section 2.5; [F-10 contract](F-10-overdue-status.md)
@@ -14,6 +14,7 @@ Sources: [SRS](../../srs.md) BR-10, BR-11, D-10; [System-Level SDS](../../system
 | 0.1 | 2026-11-22 | Bank848 with Claude | First contract, written before tests. Not yet reviewed by the teammate. |
 | 0.2 | 2026-11-29 | Bank848 with Claude | Opened for review on its own branch from `sprint-2`, before any code on this branch. A prototype of the tests and code was written on `feature/sprint-2-core` before any teammate review; it is not part of this change. Updated for the merged F-09 and F-10: owner, Issue, dependencies and the shared overdue rule. Added the order of the checks for both paths, the Bangkok midnight case in TEST-F11-03, no history on a refused request, data that already breaks the limit, and the seed sample loan. |
 | 0.3 | 2026-11-29 | Bank848 with Claude | Review changes on 0.2: both TEST-F11-02 cases write their fixtures with Prisma; the overdue check is a database query using `bangkokToday`; each path reads the clock once; the parallel-request rule in 1.3 is corrected. |
+| 0.4 | 2026-11-29 | Bank848 with Claude | From the 0.3 approval, with the code: history rows are outside the single clock read, and the reviewer line is updated. |
 
 ## 1. Feature-Level SDS
 
@@ -33,7 +34,7 @@ Two rules are added to the request and checkout paths. A borrower holds at most 
 ### 1.3 Rules
 
 - Both rules run inside the transaction that holds the borrower row lock (SDS 2.5), so of two parallel requests by a borrower with 2 slots used, only one passes. A checkout turns a Pending request into an active loan and leaves the borrower's total unchanged, so a request and a checkout need no such guarantee against each other.
-- Each path reads the injected clock once. Request creation uses that `now` for the overdue check and `createdAt`. Checkout uses it for the overdue check, the decision time and the due date.
+- Each path reads the injected clock once. Request creation uses that `now` for the overdue check and `createdAt`. Checkout uses it for the overdue check, the decision time and the due date. History rows are not covered: the F-07 recorder reads the clock itself, and this feature does not change it.
 - Request creation checks in this order: the equipment type exists (404), BR-04 duplicate (409 `DUPLICATE_REQUEST`), BR-11 overdue (409 `HAS_OVERDUE_LOAN`), BR-10 limit (409 `LOAN_LIMIT_REACHED`), then copy availability (409 `NO_AVAILABLE_COPY`). The first failing check gives the response.
 - Checkout checks in this order: the request is in an assigned lab (404), it is still Pending (409 `INVALID_STATUS`), BR-11 (409 `HAS_OVERDUE_LOAN`), BR-10 (409 `LOAN_LIMIT_REACHED`), then the F-04 copy checks. "Still Pending" is the existing conditional update to `FULFILLED`, so a BR-11 or BR-10 refusal after it relies on the transaction rolling that update back.
 - BR-10 on request: refused when active loans plus Pending requests already total 3 or more.

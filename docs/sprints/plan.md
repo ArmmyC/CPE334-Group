@@ -149,7 +149,7 @@ Complete the loan lifecycle and the custodian's inventory tools under engineerin
 | F-08 | Request rejection | @Bank848 | F-04 | 17 Nov |
 | F-15 | Login rate limit | @ArmmyC | F-01 | 19 Nov |
 | F-12 | Equipment type management | @Bank848 | F-02 | 19 Nov |
-| F-11 | Borrowing limits | @ArmmyC | F-03, F-04, F-10 | 21 Nov |
+| F-11 | Borrowing limits | @Bank848 (taken over from @ArmmyC, 29 Nov) | F-03, F-04, F-10 | 21 Nov |
 | F-13 | Copy inventory management | @Bank848 | F-06 | 21 Nov |
 | F-14 | Status history view | @ArmmyC | F-07 | 23 Nov |
 | SR-06 | 80% line coverage of request, checkout, return, and rule services | Both | F-09, F-11 | 24 Nov |
@@ -212,8 +212,8 @@ SR-04 is established locally in Sprint 1 and verified again on GCP in Sprint 2. 
 
 | Member | Sprint 1 | Sprint 2 | Sprint 3 | Labs |
 | --- | --- | --- | --- | --- |
-| @ArmmyC | SR-03, F-01, F-03, F-05, `system-checks.md`, release PR | #8, F-09, F-10, F-11, F-14, F-15 | F-16, F-18, Lab 7 change | Lab 6 and Lab 7 lead |
-| @Bank848 | F-07, F-02, F-06, F-04 | SR-05, SR-04 on GCP, F-08, F-12, F-13 | F-17, F-19, SR-08 specification | Lab 5 lead |
+| @ArmmyC | SR-03, F-01, F-03, F-05, `system-checks.md`, release PR | #8, F-09, F-10, F-14, F-15 | F-16, F-18, Lab 7 change | Lab 6 and Lab 7 lead |
+| @Bank848 | F-07, F-02, F-06, F-04 | SR-05, SR-04 on GCP, F-08, F-11, F-12, F-13 | F-17, F-19, SR-08 specification | Lab 5 lead |
 
 Each member reviews every PR the other opens. Pair work, such as SR-06, SR-08, and the final hardening, is named in its Issue and PR.
 
