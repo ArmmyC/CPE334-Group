@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   HISTORY_ENTITY_LABEL,
   type HistoryEntityType,
@@ -41,9 +41,12 @@ export function HistoryPage() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [moreFailed, setMoreFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Counts the first-page loads. A Load more answer from an earlier load is dropped (section 3).
+  const listLoad = useRef(0);
 
   useEffect(() => {
     let active = true;
+    listLoad.current += 1;
     setState({ status: 'loading' });
     setMoreFailed(false);
     fetchHistory({ entityType: filter || undefined }).then(
@@ -72,10 +75,12 @@ export function HistoryPage() {
   const loadMore = useCallback(async () => {
     if (state.status !== 'ready' || state.next === null || state.loadingMore) return;
     const { items, next } = state;
+    const load = listLoad.current;
     setMoreFailed(false);
     setState({ status: 'ready', items, next, loadingMore: true });
     try {
       const page = await fetchHistory({ entityType: filter || undefined, beforeId: next });
+      if (listLoad.current !== load) return;
       setState({
         status: 'ready',
         items: [...items, ...page.items],
@@ -84,6 +89,7 @@ export function HistoryPage() {
       });
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 401) recheck();
+      if (listLoad.current !== load) return;
       setMoreFailed(true);
       setState({ status: 'ready', items, next, loadingMore: false });
     }
