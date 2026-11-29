@@ -2,7 +2,7 @@
 
 Product: Lab Equipment Borrowing System
 Issue: #57
-Owner: @Bank848, taken over from the plan owner @ArmmyC (recorded 2026-11-29). Reviewer: @ArmmyC, review pending.
+Owner: @Bank848, taken over from the plan owner @ArmmyC (recorded 2026-11-29). Reviewer: @ArmmyC (contract in PR #81, code in PR #82).
 Requirements: FR-13, FR-14 (overdue), BR-09, NFR-08 (overdue)
 Depends on: F-05 active loan list (merged), F-09 loan return (merged)
 Sources: [SRS](../../srs.md) FR-13, FR-14, BR-09, NFR-08; [System-Level SDS](../../system-sds.md) sections 5.1, 5.2, 8; [F-05 contract](../sprint-1/F-05-active-loans.md); [F-09 contract](F-09-loan-return.md)
@@ -93,4 +93,4 @@ SR-01 (existing routes keep their roles), SR-02 (states and error shape), NFR-08
 
 - Contract committed before tests, tests failing before implementation.
 - TEST-F10-01 to TEST-F10-06 executed and passing. Lint, format, build, existing tests pass.
-- Teammate review and merge into `sprint-2` (pending, not yet done).
+- Teammate review and merge into `sprint-2`: the contract was reviewed and merged in PR #81, and the code is reviewed in PR #82.

@@ -35,6 +35,7 @@ const activeLoan = {
   checkedOutAt: '2026-11-05T03:00:00.000Z',
   dueDate: '2026-11-12',
   status: 'ACTIVE',
+  overdue: false,
 };
 
 type Handler = (init?: RequestInit) => Response | Promise<Response>;

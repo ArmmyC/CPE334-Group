@@ -197,8 +197,10 @@ export async function changeCopyStatus(
 }
 
 // F-05 active loans in the custodian's labs, earliest due date first (SDS 5.2).
-export async function fetchActiveLoans(): Promise<CustodianLoan[]> {
-  const response = await send('/api/custodian/loans', { method: 'GET' });
+export async function fetchActiveLoans(overdueOnly = false): Promise<CustodianLoan[]> {
+  // The parameter is left out when the filter is off, because the API refuses overdue=false (F-10).
+  const path = overdueOnly ? '/api/custodian/loans?overdue=true' : '/api/custodian/loans';
+  const response = await send(path, { method: 'GET' });
   return custodianLoansResponseSchema.parse(await response.json()).items;
 }
 
