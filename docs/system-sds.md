@@ -12,6 +12,7 @@ Issue: #3
 | 0.2 | 2026-11-06 | @ArmmyC | From the SR-03 work (#12): `P2002` reports columns, not the index name (2.5). The seed has no On loan sample until F-04, the smoke account's hash follows `SMOKE_PASSWORD`, and overlapping seed runs both finish (3.5). |
 | 0.3 | 2026-11-29 | @Bank848 | CR-L7-01: the `loan_period_days` check and its two descriptions change from 1 to 30 to 1 to 14. |
 | 0.4 | 2026-11-29 | @Bank848 | F-12 (#59): `DUPLICATE_NAME` in 2.5 and 5.3, the `GET` equipment types route in 5.2, and the repeated route id parsing in 11. |
+| 0.5 | 2026-11-29 | @ArmmyC | F-18 (#65): the copy and borrower loan history pages in the page table (4.1). |
 
 ## 1. Purpose and scope
 
@@ -186,7 +187,9 @@ Every service that changes a request, loan, or copy status calls one history fun
 | Active loans | `/custodian/loans` | Custodian | 1 | Borrower, asset tag, checkout date, due date. Overdue filter in Sprint 2. Return and renew actions in Sprint 2 and 3. |
 | Copies | `/custodian/copies` | Custodian | 1 | Copies in assigned labs with a status switch. Add and retire in Sprint 2. |
 | Equipment types | `/custodian/types` | Custodian | 2 | Create and edit types |
-| History | `/custodian/history` | Custodian | 2 | History entries, with copy and borrower history in Sprint 3 |
+| History | `/custodian/history` | Custodian | 2 | History entries |
+| Copy loan history | `/custodian/copies/:id/loans` | Custodian | 3 | Every loan of one copy, opened from the Copies page |
+| Borrower loan history | `/custodian/borrowers/:id/loans` | Custodian | 3 | The borrower's loans in assigned labs, opened from a borrower name |
 | Summary | `/custodian/summary` | Custodian | 3 | Inventory summary per lab |
 
 After login a borrower lands on the catalog and a custodian on pending requests. The header shows the user's name and role and a Logout button on every page. On page load the SPA calls `GET /api/auth/me` to restore the user (FR-03). A route for the other role, or any route while logged out, redirects to the user's home page or to login. This is for usability only, and the API enforces every permission again.
