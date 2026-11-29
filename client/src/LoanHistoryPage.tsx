@@ -22,10 +22,16 @@ const NOT_FOUND: Record<LoanHistoryKind, string> = {
   borrower: 'Borrower not found.',
 };
 
-// F-18: every loan of one copy or one borrower in the custodian's labs, newest checkout first. The
-// API scopes and pages the list, and the page only shows its answer.
+// F-18: the route element. Each copy or borrower gets its own state, keyed by `kind` and `id`, so
+// a Load more answer or failure from the history the custodian left can never reach the new one.
 export function LoanHistoryPage({ kind }: { kind: LoanHistoryKind }) {
   const { id = '' } = useParams();
+  return <LoanHistory key={`${kind}:${id}`} kind={kind} id={id} />;
+}
+
+// Every loan of one copy or one borrower in the custodian's labs, newest checkout first. The API
+// scopes and pages the list, and the page only shows its answer.
+function LoanHistory({ kind, id }: { kind: LoanHistoryKind; id: string }) {
   const { recheck } = useAuth();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [moreFailed, setMoreFailed] = useState(false);

@@ -13,7 +13,7 @@ Sources: [SRS](../../srs.md) FR-20, BR-15, NFR-03, [System-Level SDS](../../syst
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-22 | Bank848 with Claude | First contract, written before tests. Contract only, not implemented in this round. Not yet reviewed by the teammate. |
 | 0.2 | 2026-11-29 | ArmmyC with Claude | Opened for review on its own branch from `sprint-3`, before any code on this branch. A prototype of the tests and code was written on Bank848's side with Claude on 22 Nov, before any teammate review, and handed to the owner as patches. It is not part of this change. Updated to the merged code: Issue #65, owner, reviewer and dependencies. The schemas go in `shared/src/loan-history.ts`, not `shared/src/loans.ts`. The query is checked the same way as F-14, so F-18 does not depend on F-17. A well-formed borrower id never gives 404, so the answer does not reveal whether a borrower exists (NFR-03). Each item carries `overdue` (F-10). Added the cursor rule, the query errors, the links and headings, the UI states of F-14 section 3 and SDS 4.2, and tests for each. |
-| 0.3 | 2026-11-29 | ArmmyC with Claude | With the tests and code, after the #95 review by Bank848. 503 `SERVICE_BUSY` is dropped from both routes, because the reads do not run in a transaction. A malformed borrower id shows "Borrower not found." (section 3, TEST-F18-07). The SDS page table lists the two pages (SDS 0.5). The 0.1 row names its author. Items gain `copyId`, which the asset tag link in section 3 needs. |
+| 0.3 | 2026-11-29 | ArmmyC with Claude | With the tests and code, after the #95 review by Bank848. 503 `SERVICE_BUSY` is dropped from both routes, because the reads do not run in a transaction. A malformed borrower id shows "Borrower not found." (section 3, TEST-F18-07). The SDS page table lists the two pages (SDS 0.5). The 0.1 row names its author. Items gain `copyId`, which the asset tag link in section 3 needs. From the #97 review: a late Load more is dropped after a link opens another history (section 3, TEST-F18-07), and the column order matches the page. |
 
 ## 1. Feature-Level SDS
 
@@ -60,8 +60,8 @@ Item fields: `borrower`, `equipmentType` and `lab` are `{ id, name }`. `copyId` 
 | --- | --- |
 | Links | The Copies page has a "Loans" column with a "History" link on each copy row (accessible name "History of <asset tag>") to `/custodian/copies/:id/loans`. On the Active loans page each borrower name links to `/custodian/borrowers/:id/loans`. On the history pages each borrower name links to that borrower's page and each asset tag to that copy's page. |
 | Heading | "Loans of copy" or "Loans of borrower", followed by the asset tag or the borrower name from the first item when there is one. |
-| Table | Asset tag, equipment, borrower, lab, checked out (Asia/Bangkok), due date with the F-10 Overdue badge, status, "Renewed" when renewed, returned (Asia/Bangkok), return note. |
-| Paging | A "Load more" button shows while `nextBeforeId` is not null and appends the next page. A failed Load more keeps the list and shows "Could not load more loans." with the button to try again. |
+| Table | Borrower, equipment, asset tag, lab, checked out (Asia/Bangkok), due date with the F-10 Overdue badge, status, "Renewed" when renewed, returned (Asia/Bangkok), return note. |
+| Paging | A "Load more" button shows while `nextBeforeId` is not null and appends the next page. A failed Load more keeps the list and shows "Could not load more loans." with the button to try again. Each copy and borrower history has its own state, so a Load more answer or failure that arrives after a link opened another history is dropped, as F-14 does for its type filter. |
 | States | Loading, empty ("No loans yet."), and error with Retry follow SR-02. A 404 shows "Copy not found." on the copy page and "Borrower not found." on the borrower page, without Retry. A 401 checks the session again, so an ended session goes to the Log in page (SDS 4.2). |
 
 ## 4. Acceptance criteria
@@ -86,7 +86,7 @@ Item fields: `borrower`, `equipmentType` and `lab` are `{ id, name }`. `copyId` 
 | TEST-F18-04 | AC-F18-04 | API | Seven loans of one copy, four with the same checkout time | Pages of 3, 3 and 1 with `limit=3`, in order, no repeats, `nextBeforeId` null on the last page. A `beforeId` of a loan in Lab B gives `items: []` and `nextBeforeId: null`. |
 | TEST-F18-05 | AC-F18-05 | API | `limit=0`, `limit=101`, `limit=abc`, `beforeId=0`, `beforeId=x`, `limit=1&limit=2`, `foo=1` | 400 `VALIDATION_ERROR` with the parameter and the message from 1.3. |
 | TEST-F18-06 | AC-F18-06 | API | Clock 2026-11-13 Bangkok. Active loans due 2026-11-12 and 2026-11-13, a Returned loan due 2026-11-01 | `overdue` true, false, false. |
-| TEST-F18-07 | AC-F18-07 | UI | Stubbed API answers | The Copies and Active loans links go to the pages. The table and heading. "No loans yet.". Error and Retry. Load more appends, and a failed Load more keeps the list and shows its message. A 404 shows "Copy not found." on the copy page and "Borrower not found." for a malformed borrower id. A 401 checks the session and shows the Log in page. |
+| TEST-F18-07 | AC-F18-07 | UI | Stubbed API answers | The Copies and Active loans links go to the pages. The table and heading. "No loans yet.". Error and Retry. Load more appends, and a failed Load more keeps the list and shows its message. A Load more answer or failure held until a link has opened another history does not change the new page. A 404 shows "Copy not found." on the copy page and "Borrower not found." for a malformed borrower id. A 401 checks the session and shows the Log in page. |
 
 ## 6. SR rules
 
