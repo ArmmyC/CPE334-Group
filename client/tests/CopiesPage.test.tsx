@@ -47,6 +47,8 @@ function stubApi(handlers: Record<string, Handler>) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const key = `${init?.method ?? 'GET'} ${String(input)}`;
     if (handlers[key]) return handlers[key](init);
+    // F-13: the page also loads the types for the add form.
+    if (key === 'GET /api/custodian/equipment-types') return json({ labs: [], items: [] });
     if (key === 'GET /api/health') return json({ status: 'ok', database: 'ok' });
     throw new Error(`Unexpected request ${key}`);
   });

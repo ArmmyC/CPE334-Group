@@ -12,6 +12,7 @@ Sources: [SRS](../../srs.md) section 3 (FR-16), [System-Level SDS](../../system-
 | Version | Date | Author | Change |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-08 | @Bank848 | First contract, written before the tests (#23). |
+| 0.2 | 2026-11-29 | Bank848 with Claude | Changed by F-13 (#60): the 400 message for a bad status target is now "Choose Available, In maintenance, or Retired.", because F-13 adds Retired as a target. |
 
 ## 1. Feature-Level SDS
 
@@ -78,7 +79,7 @@ Error codes and messages added by this feature, all in the shared shape:
 
 | Status | Code | Message |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | "Check the highlighted fields.", with `fields.status` set to "Choose Available or In maintenance." |
+| 400 | `VALIDATION_ERROR` | "Check the highlighted fields.", with `fields.status` set to "Choose Available, In maintenance, or Retired." (changed by [F-13](../sprint-2/F-13-copy-inventory.md)). |
 | 400 | `VALIDATION_ERROR` | For a query parameter on the list: "Check the highlighted fields.", with `fields` naming each parameter as "Unknown parameter." |
 | 404 | `NOT_FOUND` | "Copy not found." |
 | 409 | `INVALID_STATUS` | "A copy that is on loan cannot be changed." for an On loan copy, "This copy already has that status." for the same status, and "This copy cannot be changed to that status." for anything else |
