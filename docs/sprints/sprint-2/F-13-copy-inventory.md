@@ -3,7 +3,7 @@
 Product: Lab Equipment Borrowing System
 Issue: #60
 Owner: @Bank848. Reviewer: @ArmmyC (pending).
-Requirements: FR-16 (add, retire), BR-08 (Retired), BR-12 (create path), BR-15
+Requirements: FR-16 (add, retire), FR-17 (history), BR-08 (Retired), BR-12 (create path), BR-15
 Depends on: F-06 copy status (merged), F-07 history recording (merged), F-12 equipment types (merged into `sprint-2`)
 Sources: [SRS](../../srs.md) FR-16, BR-08, BR-12, BR-15, D-08; [System-Level SDS](../../system-sds.md) sections 2.5, 3.2, 4.1, 4.2, 5.1 to 5.3, 7.4; [F-06 contract](../sprint-1/F-06-copy-status.md)
 
@@ -13,6 +13,7 @@ Sources: [SRS](../../srs.md) FR-16, BR-08, BR-12, BR-15, D-08; [System-Level SDS
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-22 | Bank848 with Claude | First contract, written before tests. Not yet reviewed by the teammate. |
 | 0.2 | 2026-11-29 | Bank848 with Claude | Opened for review on its own branch from `sprint-2`, before any code on this branch. A prototype of the tests and code was written on `feature/sprint-2-core` before any teammate review; it is not part of this change. Updated: Issue #60 and dependencies; the duplicate tag message shows above the form (SDS 4.2); the service maps `P2002` to `DUPLICATE_ASSET_TAG`; 401, 403 and 503 in the API table; both writes handle an unreadable answer; the 409 messages for a retired copy; retire against checkout and against a status switch; the page keeps "Cannot change"; two known limits. |
+| 0.3 | 2026-11-29 | Bank848 with Claude | Changes from ArmmyC's review of 0.2: each Pending request in TEST-F13-06 belongs to a different borrower with no other loans, so the F-11 loan limit cannot decide the race; the code PR also updates the message in the F-06 contract; FR-17 added to the requirements line. |
 
 ## 1. Feature-Level SDS
 
@@ -40,7 +41,7 @@ No migration: `asset_tag` already has a unique index and `RETIRED` is already a 
 - Retire (BR-08): Available or In maintenance can become Retired. An On loan copy is refused with 409 `INVALID_STATUS`, "A copy that is on loan cannot be changed." Retired is final: retiring it again gives 409 `INVALID_STATUS`, "This copy already has that status.", and any other target gives 409 `INVALID_STATUS`, "This copy cannot be changed to that status."
 - To retire, the service reads the copy's status, then updates only if the status is still the one it read. The history entry therefore holds the real old status. If another change commits in between (a second retire, a checkout, or a switch between Available and In maintenance), no row is updated and the answer is 409 `INVALID_STATUS` with the message for the status the copy has now. Two parallel retires give one 200, one 409 and one history entry. A retire and a checkout of the same copy never both succeed.
 - A retired copy stays in the custodian list as Retired, is not counted as available (F-02) and cannot be checked out (F-04).
-- `ON_LOAN` stays refused as a target with 400. The 400 message for a bad target becomes "Choose Available, In maintenance, or Retired." This changes F-06: TEST-F06-02 and the other F-06 assertions of the old message are updated in the code PR.
+- `ON_LOAN` stays refused as a target with 400. The 400 message for a bad target becomes "Choose Available, In maintenance, or Retired." This changes F-06: TEST-F06-02 and the other F-06 assertions of the old message (in `server/tests/copy-status.test.ts`) are updated to the new message in the code PR, not removed, and that PR says why. The same PR also updates the message in the error table of the [F-06 contract](../sprint-1/F-06-copy-status.md) and adds a version row there that names F-13. The client test only stubs the old text, so it stays.
 - Interactive transactions use `maxWait` 5000 ms and `timeout` 10000 ms (SDS 2.5). A timeout gives 503 `SERVICE_BUSY` and changes nothing.
 
 ### 1.4 Known limits
@@ -89,7 +90,7 @@ The duplicate tag message is "This asset tag is already in use." A missing type 
 | TEST-F13-03 | AC-F13-04 | API, DB | Labs A (assigned) and B | Add to a type in B and to a missing type. Retire a copy in B and a missing copy. Repeat one call as a borrower and with no session | 404 each, no row, no history, the copy unchanged. 403, 401. |
 | TEST-F13-04 | AC-F13-05 | API, DB | One Available and one In maintenance copy | PATCH each to `RETIRED` | 200, status `RETIRED`, one history row each with the real old status |
 | TEST-F13-05 | AC-F13-06 | API, DB | An On loan copy and a Retired copy | PATCH On loan to `RETIRED`. PATCH Retired to `RETIRED`, `AVAILABLE`, `IN_MAINTENANCE`. PATCH to `ON_LOAN` | 409 `INVALID_STATUS` with the messages in 1.3. 400 for `ON_LOAN` with the new message. No history. |
-| TEST-F13-06 | AC-F13-07 | API, DB | One Available copy. Then 10 Available copies, each with a Pending request | 5 parallel retires of the first copy. For each other copy, one retire and one checkout in parallel | One 200, four 409, one history row. In every pair exactly one succeeds, and the copy ends Retired or On loan to match. |
+| TEST-F13-06 | AC-F13-07 | API, DB | One Available copy. Then 10 Available copies, each with a Pending request from a different borrower who has no other loans | 5 parallel retires of the first copy. For each other copy, one retire and one checkout in parallel | One 200, four 409, one history row. In every pair exactly one succeeds, and the copy ends Retired or On loan to match. |
 | TEST-F13-07 | AC-F13-08 | API | A type with one Available copy and a Pending request | Retire the copy, read the catalog and the available copies for the request, then try to check it out | Catalog count 0, the copy is not offered, checkout gets 409 `COPY_NOT_AVAILABLE`. |
 | TEST-F13-08 | AC-F13-09 | UI | Page with stubbed API | Add a copy. Add a duplicate tag. Retire, cancel, retire, confirm. No types. Type list failure. 401 and unreadable 2xx on a write | POST with the body and list reloaded. The 409 message above the form. Cancel sends nothing, Confirm sends `PATCH` `RETIRED`. Each state shows as in section 3. |
 
