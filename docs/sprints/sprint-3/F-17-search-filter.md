@@ -2,7 +2,7 @@
 
 Product: Lab Equipment Borrowing System
 Issue: #64
-Owner: @Bank848 (the plan named @ArmmyC; reassigned on 2026-11-29). Reviewer: @ArmmyC (pending).
+Owner: @Bank848. Reviewer: @ArmmyC (pending).
 Requirements: FR-19, BR-15, NFR-03
 Depends on: F-02 catalog, F-04 checkout, F-05 active loans, F-10 overdue filter (merged into `sprint-2`), F-12 equipment types (merged into `sprint-2`)
 Sources: [SRS](../../srs.md) FR-19, BR-15; [System-Level SDS](../../system-sds.md) sections 4.2, 5.1, 5.2
@@ -11,9 +11,10 @@ Sources: [SRS](../../srs.md) FR-19, BR-15; [System-Level SDS](../../system-sds.m
 
 | Version | Date | Author | Change |
 | --- | --- | --- | --- |
-| 0.1 | 2026-11-22 | draft for owner | First contract, written before tests. Not yet reviewed by the teammate. |
-| 0.2 | 2026-11-23 | draft for owner | Catalog access is Borrower (as in the route table). The requests list keeps `status=PENDING` as its only status value, because only Pending requests are listed. The page filters use the unfiltered list as the source of their options. |
-| 0.3 | 2026-11-29 | Bank848 with Claude | Opened for review on its own branch from `sprint-3`, before any code on this branch. A prototype of the tests and code was written on `feature/sprint-2-core` before any teammate review; it is not part of this change. Updated to the current code: Issue #64, owner, dependencies and component paths; the field messages for refused parameters; repeated parameters; the length limit of `category`; the existing catalog test that has to change; empty sentences next to the F-10 filter; a filtered reload after checkout or return; 401, 403 and 503; two known limits. |
+| 0.1 | 2026-11-22 | Bank848 with Claude | First contract, written before tests. Not yet reviewed by the teammate. |
+| 0.2 | 2026-11-23 | Bank848 with Claude | Catalog access is Borrower (as in the route table). The requests list keeps `status=PENDING` as its only status value, because only Pending requests are listed. The page filters use the unfiltered list as the source of their options. |
+| 0.3 | 2026-11-29 | Bank848 with Claude | Opened for review on its own branch from `sprint-3`, before any code on this branch. A prototype of the tests and code was written on `feature/sprint-2-core` before any teammate review; it is not part of this change. Updated to the current code: Issue #64, owner (the 0.1 header named the wrong person; the plan has listed @Bank848 since its v0.1), dependencies and component paths; the field messages for refused parameters; repeated parameters; the length limit of `category`; the existing catalog test that has to change; empty sentences next to the F-10 filter; a filtered reload after checkout or return; 401, 403 and 503; two known limits. |
+| 0.4 | 2026-11-29 | Bank848 with Claude | Changes from ArmmyC's review of 0.3: owner line is @Bank848 with no reassignment; the author of 0.1 and 0.2 is named; 1.3 says how "filter by status" is met; TEST-F17-01 also checks `_`. Also from the review: the custodian Lab control takes its options from the F-12 list of assigned labs, and TEST-F17-03 combines `overdue=true` with `labId`. |
 
 ## 1. Feature-Level SDS
 
@@ -44,6 +45,7 @@ Borrowers search and filter the catalog by name, category, lab, and availability
 - Field messages for unknown parameters stay as they are today: "This parameter is not supported." on the catalog routes and "Unknown parameter." on the custodian lists. The existing messages "Use status=PENDING.", "Use status=ACTIVE." and "Use overdue=true." stay.
 - `GET /api/equipment-types/:id` still refuses every query parameter.
 - No migration. `status` keeps one value per list, because the requests list shows only Pending requests and the loans list shows only Active loans.
+- This is how FR-19 "filter by status" is met: each custodian list holds one stored status, and the status a custodian filters loans by is overdue (F-10, `overdue=true`). The pages have no other status control.
 
 ## 2. API specification
 
@@ -55,7 +57,7 @@ Borrowers search and filter the catalog by name, category, lab, and availability
 
 ## 3. UI specification
 
-A search box and Category, Lab, and "Available only" controls above the catalog. A Lab and a Borrower control above each custodian list. The Category, Lab, and Borrower options come from the first, unfiltered answer of the page, so they stay when a filter returns nothing. When a search, category, lab, borrower, or "Available only" filter is on and the answer is empty, the page shows "Nothing matches these filters." with a "Clear filters" button. With no filter on, each page keeps its current empty sentence. On Active loans, "Overdue only" on its own keeps "No overdue loans in your labs.", and "Clear filters" also turns it off.
+A search box and Category, Lab, and "Available only" controls above the catalog. A Lab and a Borrower control above each custodian list. The catalog's Category and Lab options and the custodian pages' Borrower options come from the first, unfiltered answer of the page, so they stay when a filter returns nothing. The custodian pages' Lab options are the assigned labs from `GET /api/custodian/equipment-types` (F-12, field `labs`). If that request fails, the Lab control stays disabled and the list still works. When a search, category, lab, borrower, or "Available only" filter is on and the answer is empty, the page shows "Nothing matches these filters." with a "Clear filters" button. With no filter on, each page keeps its current empty sentence. On Active loans, "Overdue only" on its own keeps "No overdue loans in your labs.", and "Clear filters" also turns it off.
 
 The search is sent when the borrower submits the search form, not on every key press. An empty search box leaves `q` out.
 
@@ -63,7 +65,7 @@ Loading, error with Retry, and the 401 redirect follow System-Level SDS 4.2. A r
 
 Known limits:
 
-- The options come from the last unfiltered answer. While a filter stays on, an option can stay after its last row is gone (choosing it shows the empty sentence), and a new lab or borrower appears only after an unfiltered load.
+- The options come from the last unfiltered answer. While a filter stays on, an option can stay after its last row is gone (choosing it shows the empty sentence), and a new catalog category or lab, or a new borrower, appears only after an unfiltered load. This does not apply to the custodian Lab control.
 - Borrowers are listed by name. Two borrowers with the same name look the same in the control, although each option sends its own `borrowerId`.
 
 ## 4. Acceptance criteria
@@ -80,11 +82,11 @@ Known limits:
 
 | Test | AC | Level | Precondition or input | Expected result |
 | --- | --- | --- | --- | --- |
-| TEST-F17-01 | AC-F17-01 | API | Types "Oscilloscope", "Logic analyzer", "100% pure kit" | `q=scope` and `q=SCOPE` return the first. `q=%` returns only the third. |
+| TEST-F17-01 | AC-F17-01 | API | Types "Oscilloscope", "Logic analyzer", "100% pure kit", "USB_C hub" | `q=scope` and `q=SCOPE` return the first. `q=%` returns only the third. `q=_` returns only the fourth. |
 | TEST-F17-02 | AC-F17-02 | API | Types in two labs, categories, with and without Available copies | Each filter and a combination return the exact expected set. |
-| TEST-F17-03 | AC-F17-03 | API | Custodian of Lab A, data in Lab B | Each filter returns Lab A rows only. `labId` of Lab B, and the `borrowerId` of a borrower with rows only in Lab B, return an empty list. |
+| TEST-F17-03 | AC-F17-03 | API | Custodian of Lab A, data in Lab B | Each filter returns Lab A rows only. `labId` of Lab B, and the `borrowerId` of a borrower with rows only in Lab B, return an empty list. On loans, `overdue=true` with `labId` of Lab A returns only the overdue Lab A loans. |
 | TEST-F17-04 | AC-F17-04 | API | Bad `labId` and `borrowerId`, `available=maybe`, empty and 101-character `q`, 51-character `category`, `labId` given twice, `?x=1` | 400 each with `fields`. |
-| TEST-F17-05 | AC-F17-05 | UI | Catalog and custodian lists | Filter calls carry the parameters and leave out the ones that are off. Empty sentence and Clear filters work. A reload keeps the filters. |
+| TEST-F17-05 | AC-F17-05 | UI | Catalog and custodian lists | Filter calls carry the parameters and leave out the ones that are off. Empty sentence and Clear filters work. A reload keeps the filters. The custodian Lab control lists the assigned labs, and the list still loads when that request fails. |
 
 ## 6. SR rules
 
