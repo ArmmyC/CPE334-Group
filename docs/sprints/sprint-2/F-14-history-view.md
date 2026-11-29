@@ -13,6 +13,7 @@ Sources: [SRS](../../srs.md) FR-17, BR-15, D-11; [System-Level SDS](../../system
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-22 | draft for owner | First contract, written before tests. Not yet reviewed by the teammate. |
 | 0.2 | 2026-11-29 | @ArmmyC | Handed over to @ArmmyC on 2026-11-29. Review of this contract came after its tests and code were written (code finished 2026-11-22, PR #53 review points given afterwards). From review point 6: `beforeId` is a cursor, as the code already does, not "ids below it". Added the cursor case to TEST-F14-04. |
+| 0.3 | 2026-11-29 | @ArmmyC | Found while preparing #83: a Load more answer that arrives after the type filter changed was added to the new list. Section 3 now says the page drops such an answer, and TEST-F14-08 checks it. |
 
 ## 1. Feature-Level SDS
 
@@ -53,7 +54,7 @@ A BORROWER or no session gets 403 or 401 from the route table (SR-01).
 
 ## 3. UI specification
 
-A custodian page "History" with a select "Type" (All, Requests, Loans, Copies) and a table: time, type, subject, change ("Pending to Fulfilled", or "New: Available" when there was no old status), actor, lab. Statuses use the same labels as the rest of the UI. A "Load more" button shows while `nextBeforeId` is not null and appends the next page. Loading, empty ("No history yet."), and error with Retry states follow SR-02.
+A custodian page "History" with a select "Type" (All, Requests, Loans, Copies) and a table: time, type, subject, change ("Pending to Fulfilled", or "New: Available" when there was no old status), actor, lab. Statuses use the same labels as the rest of the UI. A "Load more" button shows while `nextBeforeId` is not null and appends the next page. If the type filter changes while a Load more request is in flight, its answer, or its failure, is dropped: the list shows only the new filter's first page and no "Could not load more history." message. Loading, empty ("No history yet."), and error with Retry states follow SR-02.
 
 ## 4. Acceptance criteria
 
@@ -78,6 +79,7 @@ A custodian page "History" with a select "Type" (All, Requests, Loans, Copies) a
 | TEST-F14-05 | AC-F14-06 | API | A borrower and no session | GET | 403 and 401. |
 | TEST-F14-06 | AC-F14-01 | API | A real flow: request, checkout, return | Run them through the API, then GET | The entries of that flow appear in order with the custodian as actor. |
 | TEST-F14-07 | AC-F14-07 | UI | Page with stubbed API | Open the page, filter by Loans, press Load more | Rows and change text show. The filter sends `entityType`. Load more sends `beforeId` and appends. Empty and error states show. |
+| TEST-F14-08 | AC-F14-07 | UI | Page with stubbed API, first page with `nextBeforeId`, the Load more answer held back | Press Load more, change the filter to Loans, then let the held answer succeed (case 1) or fail (case 2) | Only the Loans page shows. No entry of the held page, no entry of the old filter, no "Could not load more history." |
 
 ## 6. SR rules
 
@@ -86,5 +88,5 @@ SR-01 (the new route is in the route table). SR-02 (states and error shape). SR-
 ## 7. Definition of Done
 
 - Contract committed before tests, tests failing before implementation.
-- TEST-F14-01 to TEST-F14-07 executed and passing. Lint, format, build, existing tests pass.
+- TEST-F14-01 to TEST-F14-08 executed and passing. Lint, format, build, existing tests pass.
 - Teammate review and merge into `sprint-2` (pending).
