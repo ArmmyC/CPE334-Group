@@ -17,6 +17,8 @@ import { createHistoryViewService } from './history/view.js';
 import { healthHandler, readyHandler } from './health.js';
 import { loanHandlers } from './loans/routes.js';
 import { createLoanService } from './loans/service.js';
+import { summaryHandlers } from './summary/routes.js';
+import { createSummaryService } from './summary/service.js';
 import { requestHandlers } from './requests/routes.js';
 import { createRequestService } from './requests/service.js';
 
@@ -43,6 +45,9 @@ export function buildRoutes(deps: AppDependencies): RouteDefinition[] {
   });
   const checkout = checkoutHandlers({
     checkout: createCheckoutService({ prisma: deps.prisma, clock: deps.clock }),
+  });
+  const summary = summaryHandlers({
+    summary: createSummaryService({ prisma: deps.prisma, clock: deps.clock }),
   });
   const loans = loanHandlers({
     loans: createLoanService({ prisma: deps.prisma, clock: deps.clock }),
@@ -173,5 +178,6 @@ export function buildRoutes(deps: AppDependencies): RouteDefinition[] {
       access: 'BORROWER',
       handler: catalog.detail,
     },
+    { method: 'get', path: '/api/custodian/summary', access: 'CUSTODIAN', handler: summary.get },
   ];
 }
