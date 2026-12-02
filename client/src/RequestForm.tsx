@@ -14,7 +14,13 @@ function firstMessages(issues: { path: PropertyKey[]; message: string }[]): Reco
 // The borrow request form (F-03), placed on F-02's equipment detail page. It checks the shared
 // schema before it sends anything, then shows the API's field messages next to the fields and
 // its rule message above the form.
-export function RequestForm({ equipmentTypeId }: { equipmentTypeId: number }) {
+export function RequestForm({
+  equipmentTypeId,
+  onSessionEnded,
+}: {
+  equipmentTypeId: number;
+  onSessionEnded?: () => void;
+}) {
   const [purpose, setPurpose] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -41,6 +47,7 @@ export function RequestForm({ equipmentTypeId }: { equipmentTypeId: number }) {
       setPurpose('');
     } catch (error) {
       if (error instanceof ApiRequestError) {
+        if (error.status === 401) onSessionEnded?.();
         setFields(error.fields);
         if (error.code !== 'VALIDATION_ERROR') setMessage(error.message);
       } else {
