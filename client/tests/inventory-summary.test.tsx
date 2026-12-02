@@ -184,7 +184,9 @@ describe('TEST-F19-06 the inventory summary page (AC-F19-06, FR-21, SR-02)', () 
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
     expect(
-      fetchMock.mock.calls.some(([input]) => String(input) === '/api/custodian/summary?to=2026-11-07'),
+      fetchMock.mock.calls.some(
+        ([input]) => String(input) === '/api/custodian/summary?to=2026-11-07',
+      ),
     ).toBe(true);
   });
 
