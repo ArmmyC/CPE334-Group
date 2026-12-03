@@ -77,8 +77,8 @@ describe('TEST-F03-04 my requests and loans in the UI (AC-F03-04, FR-07)', () =>
   it('shows my requests and loans with status, purpose, asset tag, and due date', async () => {
     stubApi({
       'GET /api/auth/me': () => json(borrower),
-      'GET /api/requests': () => json([pendingRequest]),
-      'GET /api/loans': () => json([activeLoan]),
+      'GET /api/requests': () => json({ items: [pendingRequest] }),
+      'GET /api/loans': () => json({ items: [activeLoan] }),
     });
     renderApp('/my');
 
@@ -98,8 +98,8 @@ describe('TEST-F03-04 my requests and loans in the UI (AC-F03-04, FR-07)', () =>
   it('shows the empty states when there are no requests and no loans', async () => {
     stubApi({
       'GET /api/auth/me': () => json(borrower),
-      'GET /api/requests': () => json([]),
-      'GET /api/loans': () => json([]),
+      'GET /api/requests': () => json({ items: [] }),
+      'GET /api/loans': () => json({ items: [] }),
     });
     renderApp('/my');
 
@@ -111,7 +111,7 @@ describe('TEST-F03-04 my requests and loans in the UI (AC-F03-04, FR-07)', () =>
     const fetchMock = stubApi({
       'GET /api/auth/me': () => json(borrower),
       'GET /api/requests': () => json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500),
-      'GET /api/loans': () => json([]),
+      'GET /api/loans': () => json({ items: [] }),
     });
     renderApp('/my');
 
@@ -126,8 +126,8 @@ describe('TEST-F03-06 cancel a Pending request in the UI (AC-F03-06, FR-10)', ()
     let requests: Record<string, unknown>[] = [pendingRequest];
     const fetchMock = stubApi({
       'GET /api/auth/me': () => json(borrower),
-      'GET /api/requests': () => json(requests),
-      'GET /api/loans': () => json([]),
+      'GET /api/requests': () => json({ items: requests }),
+      'GET /api/loans': () => json({ items: [] }),
       'POST /api/requests/10/cancel': () => {
         requests = [
           { ...pendingRequest, status: 'CANCELLED', decidedAt: '2026-11-07T01:00:00.000Z' },
@@ -149,8 +149,8 @@ describe('TEST-F03-06 cancel a Pending request in the UI (AC-F03-06, FR-10)', ()
   it('shows the API message above the list when the cancel is refused', async () => {
     stubApi({
       'GET /api/auth/me': () => json(borrower),
-      'GET /api/requests': () => json([pendingRequest]),
-      'GET /api/loans': () => json([]),
+      'GET /api/requests': () => json({ items: [pendingRequest] }),
+      'GET /api/loans': () => json({ items: [] }),
       'POST /api/requests/10/cancel': () =>
         json(
           {
