@@ -166,7 +166,7 @@ describe('TEST-F08-05 the borrower sees the reason and can request again (AC-F08
       .send({ equipmentTypeId: typeA.id });
 
     expect(list.status).toBe(200);
-    expect(list.body[0]).toMatchObject({
+    expect(list.body.items[0]).toMatchObject({
       id: pending.id,
       status: 'REJECTED',
       rejectionReason: 'Out for repair.',

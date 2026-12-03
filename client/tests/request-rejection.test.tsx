@@ -153,20 +153,22 @@ describe('TEST-F08-05 the borrower sees the rejection reason (AC-F08-05, FR-11)'
   it('shows the status Rejected and the reason on the request row', async () => {
     stubApi({
       'GET /api/auth/me': () => json(borrower),
-      'GET /api/loans': () => json([]),
+      'GET /api/loans': () => json({ items: [] }),
       'GET /api/requests': () =>
-        json([
-          {
-            id: 7,
-            equipmentType: { id: 210, name: 'Oscilloscope' },
-            lab: { name: 'Embedded Systems Lab' },
-            purpose: null,
-            status: 'REJECTED',
-            createdAt: '2026-11-06T03:00:00.000Z',
-            decidedAt: '2026-11-07T03:00:00.000Z',
-            rejectionReason: 'Out for repair.',
-          },
-        ]),
+        json({
+          items: [
+            {
+              id: 7,
+              equipmentType: { id: 210, name: 'Oscilloscope' },
+              lab: { name: 'Embedded Systems Lab' },
+              purpose: null,
+              status: 'REJECTED',
+              createdAt: '2026-11-06T03:00:00.000Z',
+              decidedAt: '2026-11-07T03:00:00.000Z',
+              rejectionReason: 'Out for repair.',
+            },
+          ],
+        }),
     });
     renderApp('/my');
 

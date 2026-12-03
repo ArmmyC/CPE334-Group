@@ -80,9 +80,14 @@ describe('TEST-F10-02 borrower sees the Overdue badge (AC-F10-02, FR-13)', () =>
   it('marks only the overdue loan on My requests and loans', async () => {
     stubApi({
       'GET /api/auth/me': () => json(borrower),
-      'GET /api/requests': () => json([]),
+      'GET /api/requests': () => json({ items: [] }),
       'GET /api/loans': () =>
-        json([myLoan(1, 'LA-0001', '2026-11-09', true), myLoan(2, 'LA-0002', '2026-11-12', false)]),
+        json({
+          items: [
+            myLoan(1, 'LA-0001', '2026-11-09', true),
+            myLoan(2, 'LA-0002', '2026-11-12', false),
+          ],
+        }),
     });
     renderApp('/my');
 
