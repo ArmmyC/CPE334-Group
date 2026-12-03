@@ -25,7 +25,7 @@ export function requestHandlers({ requests }: { requests: RequestService }) {
   };
 
   const list: RequestHandler = async (_request, response) => {
-    response.json(await requests.listOwn(response.locals.user!.id));
+    response.json({ items: await requests.listOwn(response.locals.user!.id) });
   };
 
   const cancel: RequestHandler = async (request, response) => {

@@ -23,7 +23,7 @@ function parseLoanId(value: string): number {
 
 export function loanHandlers({ loans }: { loans: LoanService }) {
   const list: RequestHandler = async (_request, response) => {
-    response.json(await loans.listOwn(response.locals.user!.id));
+    response.json({ items: await loans.listOwn(response.locals.user!.id) });
   };
 
   // F-05. The custodian comes from the session, never from the request (SDS 2.4).

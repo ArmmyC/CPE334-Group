@@ -1,6 +1,7 @@
 import {
   apiErrorSchema,
   availableCopyListSchema,
+  borrowRequestListSchema,
   borrowRequestSchema,
   checkoutResultSchema,
   catalogResponseSchema,
@@ -14,7 +15,7 @@ import {
   healthResponseSchema,
   historyResponseSchema,
   loanHistoryResponseSchema,
-  loanSchema,
+  loanListSchema,
   pendingRequestListSchema,
   rejectRequestResultSchema,
   renewLoanResultSchema,
@@ -148,13 +149,13 @@ export async function logout(): Promise<void> {
 // The borrower's own requests, newest first (F-03).
 export async function fetchMyRequests(): Promise<BorrowRequest[]> {
   const response = await send('/api/requests', { method: 'GET' });
-  return borrowRequestSchema.array().parse(await response.json());
+  return borrowRequestListSchema.parse(await response.json()).items;
 }
 
 // The borrower's own loans, newest first (F-03).
 export async function fetchMyLoans(): Promise<Loan[]> {
   const response = await send('/api/loans', { method: 'GET' });
-  return loanSchema.array().parse(await response.json());
+  return loanListSchema.parse(await response.json()).items;
 }
 
 export async function submitRequest(input: CreateRequest): Promise<BorrowRequest> {
