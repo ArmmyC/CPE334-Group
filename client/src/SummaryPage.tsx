@@ -54,9 +54,7 @@ export function SummaryPage() {
     return () => {
       active = false;
     };
-    // `recheck` is stable enough for a one-off call on error.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
+  }, [attempt, recheck]);
 
   async function apply(event: FormEvent) {
     event.preventDefault();
@@ -64,6 +62,9 @@ export function SummaryPage() {
     setApplying(true);
     try {
       const data = await fetchSummary({ from, to });
+      // The boxes show the range of the answer, also when an empty box made the server use a default.
+      setFrom(data.range.from);
+      setTo(data.range.to);
       setState({ status: 'ready', data });
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 401) recheck();

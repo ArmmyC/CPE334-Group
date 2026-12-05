@@ -8,13 +8,7 @@ import {
 } from '@cpe334-group/shared';
 import type { Clock } from '../clock.js';
 import { HttpError } from '../http/errors.js';
-
-const bangkokDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Bangkok',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
+import { bangkokToday } from '../loans/overdue.js';
 
 const TOP_TYPES = 5;
 
@@ -31,7 +25,8 @@ export function createSummaryService({ prisma, clock }: { prisma: PrismaClient; 
       custodianId: number,
       query: { from?: string; to?: string },
     ): Promise<SummaryResponse> {
-      const today = bangkokDate.format(clock.now());
+      // The F-10 rule decides today (BR-11), as a midnight-UTC date: its first 10 characters are YYYY-MM-DD.
+      const today = bangkokToday(clock.now()).toISOString().slice(0, 10);
       const to = query.to ?? today;
       const from = query.from ?? shiftDate(to, -(SUMMARY_DEFAULT_DAYS - 1));
       const rangeError = summaryRangeError(from, to);
