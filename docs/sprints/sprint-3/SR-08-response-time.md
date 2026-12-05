@@ -11,9 +11,10 @@ Sources: [SRS](../../srs.md) NFR-14; [features](../../features.md) SR-08
 
 | Version | Date | Author | Change |
 | --- | --- | --- | --- |
-| 0.1 | 2026-11-22 | draft | First contract (a Node script, closed PR #53, branch `feature/sprint-2-core`). |
-| 0.2 | 2026-11-22 | draft | Node script and unit test implemented on that branch. Never merged. |
+| 0.1 | 2026-11-22 | Bank848 with Claude | First contract (a Node script, closed PR #53, branch `feature/sprint-2-core`). |
+| 0.2 | 2026-11-22 | Bank848 with Claude | Node script and unit test implemented on that branch. Never merged. |
 | 0.3 | 2026-12-05 | @Bank848 | Rewritten for the shell script `infra/measure-response-time.sh` in PR #103, and the run record added (section 2.1). Written in response to the review of #103, which asked for the specification to be reviewed first. The deployed-app run is still pending. |
+| 0.4 | 2026-12-05 | @Bank848 | Review of #105: release is read from the Deploy workflow run summary and the `git-sha` label, not `/api/ready`; authors of 0.1 and 0.2 corrected; Timing row notes the per-request connection. |
 
 ## 1. Purpose
 
@@ -27,7 +28,7 @@ NFR-14 says the catalog and request list API responses take at most 1 second at 
 | --- | --- |
 | Input | `BASE_URL` and the email and password of a Borrower account (`MEASURE_EMAIL`, `MEASURE_PASSWORD`). Both routes are Borrower only, so another role gets 403. The password goes to curl on stdin and is never printed. An optional first argument sets the request count (default 50). |
 | Steps | Sign in once. Send 50 sequential `GET /api/equipment-types` requests, then 50 sequential `GET /api/requests` requests. No request is discarded and there is no warm-up. Sign out at the end. |
-| Timing | `time_total` of curl for each request, in seconds, from send to the end of the body. |
+| Timing | `time_total` of curl for each request, in seconds, from send to the end of the body. Each request is a separate curl call, so it includes a new connection and TLS handshake. The number is stricter than what a browser sees. |
 | Output | Per endpoint: the p95 in seconds and PASS when p95 is at most 1 s, otherwise FAIL. The last line is one JSON line with `baseUrl`, `count`, `targetSeconds`, `catalogP95`, `requestsP95`, `catalog` and `requests` (the verdicts). |
 | Exit | Non-zero when the sign-in fails or any request does not return 200. A FAIL verdict is printed but does not change the exit status, so the verdict is read from the output. |
 | p95 | Nearest rank: the value at rank ceil(0.95 n) of the sorted times. For 50 requests that is the 48th smallest. |
@@ -41,7 +42,7 @@ A run is evidence only when this record is written next to it (in the Part D rel
 | --- | --- |
 | Date and time (Bangkok) | the operator |
 | Host | the host part of `BASE_URL` |
-| Release | `version` and commit read from `GET /api/ready` at the time of the run |
+| Release | Commit and image digest from the run summary of the Deploy workflow for the deployed release, and the `git-sha` label on the Cloud Run service. `GET /api/ready` returns only `status` and `database`, so it is not a source. |
 | Account role | Borrower, and that it was a seed-data account |
 | Count and p95 for each endpoint | the script output |
 | Verdict for each endpoint | the script output |
