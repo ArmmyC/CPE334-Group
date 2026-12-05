@@ -11,6 +11,7 @@ Issue: #2
 | 0.1 | 2026-11-04 | @ArmmyC | First matrix for teammate review. Every FR, BR, and NFR mapped to a feature or system responsibility and a sprint. Sprint 1 rows have planned AC and TEST IDs. Includes fixes from an independent check against the SRS and Part B, and from the PR #9 review. |
 | 0.2 | 2026-11-06 | @ArmmyC | AC-SR03-04 and TEST-SR03-04 added by the SR-03 contract in `docs/sprints/sprint-1/system-checks.md` (#12). BR-01 and BR-04 list the database guard. |
 | 0.3 | 2026-11-29 | @Bank848 | CR-L7-01: BR-05 range 1 to 14, AC-SR03-02 boundaries, and AC-CR01-01 and AC-CR01-02 with their tests. |
+| 0.4 | 2026-12-03 | @Bank848 | Final delivery: the "Sprint 2 contract" and "Sprint 3 contract" cells now list the AC and test IDs from the merged contracts, taken from the generated requirement-to-verification matrix (commit 9f1ec7f). Rows for NFR-14 and SR-06 to SR-08 have no AC in the contracts and say so. Rows that name more than one sprint (FR-14, FR-16, FR-17, BR-08, BR-12, BR-15, BR-16, NFR-03, NFR-08) list the IDs of every sprint (review of #102). |
 
 ## How to read this matrix
 
@@ -35,17 +36,17 @@ Issue: #2
 | FR-08 | Custodian pending request list | F-04 | 1 | AC-F04-01 | TEST-F04-01 |
 | FR-09 | Custodian records checkout | F-04 | 1 | AC-F04-02, AC-F04-09 | TEST-F04-02, TEST-F04-09, TEST-E2E-01 |
 | FR-10 | Borrower cancels own pending request | F-03 | 1 | AC-F03-06 | TEST-F03-06 |
-| FR-11 | Custodian rejects a request with a reason | F-08 | 2 | Sprint 2 contract | Sprint 2 contract |
-| FR-12 | Custodian records a return | F-09 | 2 | Sprint 2 contract | Sprint 2 contract |
-| FR-13 | Overdue status shown | F-10 | 2 | Sprint 2 contract | Sprint 2 contract |
-| FR-14 | Custodian active loan list (Sprint 1), overdue status and filter (Sprint 2) | F-05 (active loans), F-10 (overdue) | 1, 2 | AC-F05-01 | TEST-F05-01 |
-| FR-15 | Create and edit equipment types | F-12 | 2 | Sprint 2 contract | Sprint 2 contract |
-| FR-16 | Copy Available and In maintenance (Sprint 1), add and retire copies (Sprint 2) | F-06 (status), F-13 (add, retire) | 1, 2 | AC-F06-01 | TEST-F06-01 |
-| FR-17 | History recording (Sprint 1), history view (Sprint 2) | F-07 (recording), F-14 (view) | 1, 2 | AC-F07-01, AC-F07-02 | TEST-F07-01, TEST-F07-02 |
-| FR-18 | Loan renewal | F-16 | 3 | Sprint 3 contract | Sprint 3 contract |
-| FR-19 | Search and filter | F-17 | 3 | Sprint 3 contract | Sprint 3 contract |
-| FR-20 | Copy and borrower loan history | F-18 | 3 | Sprint 3 contract | Sprint 3 contract |
-| FR-21 | Inventory summary | F-19 | 3 | Sprint 3 contract | Sprint 3 contract |
+| FR-11 | Custodian rejects a request with a reason | F-08 | 2 | AC-F08-01, AC-F08-05 | TEST-F08-01, TEST-F08-05 |
+| FR-12 | Custodian records a return | F-09 | 2 | AC-F09-01, AC-F09-02, AC-F09-05, AC-F09-07 | TEST-F09-01, TEST-F09-02, TEST-F09-05, TEST-F09-07, TEST-F09-08 |
+| FR-13 | Overdue status shown | F-10 | 2 | AC-F10-02, AC-F10-03 | TEST-F10-02, TEST-F10-03 |
+| FR-14 | Custodian active loan list (Sprint 1), overdue status and filter (Sprint 2) | F-05 (active loans), F-10 (overdue) | 1, 2 | AC-F05-01, AC-F10-03 | TEST-F05-01, TEST-F05-02, TEST-F10-03 |
+| FR-15 | Create and edit equipment types | F-12 | 2 | AC-F12-01, AC-F12-02, AC-F12-05, AC-F12-06, AC-F12-07 | TEST-F12-01, TEST-F12-02, TEST-F12-05, TEST-F12-06, TEST-F12-07 |
+| FR-16 | Copy Available and In maintenance (Sprint 1), add and retire copies (Sprint 2) | F-06 (status), F-13 (add, retire) | 1, 2 | AC-F06-01, AC-F13-01, AC-F13-08, AC-F13-09 | TEST-F06-01, TEST-F13-01, TEST-F13-07, TEST-F13-08 |
+| FR-17 | History recording (Sprint 1), history view (Sprint 2) | F-07 (recording), F-14 (view) | 1, 2 | AC-F07-01, AC-F07-02, AC-F08-06, AC-F09-06, AC-F13-02, AC-F14-01, AC-F14-03, AC-F14-04, AC-F14-05, AC-F16-06 | TEST-F06-01, TEST-F06-02, TEST-F07-01, TEST-F07-02, TEST-F08-06, TEST-F09-06, TEST-F13-01, TEST-F14-01, TEST-F14-03, TEST-F14-04, TEST-F14-06, TEST-F14-07, TEST-F16-06 |
+| FR-18 | Loan renewal | F-16 | 3 | AC-F16-01, AC-F16-07 | TEST-E2E-F16-F09, TEST-F16-01, TEST-F16-07 |
+| FR-19 | Search and filter | F-17 | 3 | AC-F17-01, AC-F17-02, AC-F17-03, AC-F17-05 | TEST-F17-01, TEST-F17-02, TEST-F17-03, TEST-F17-05 |
+| FR-20 | Copy and borrower loan history | F-18 | 3 | AC-F18-01, AC-F18-02, AC-F18-04, AC-F18-07 | TEST-F18-01, TEST-F18-02, TEST-F18-04, TEST-F18-07 |
+| FR-21 | Inventory summary | F-19 | 3 | AC-F19-01, AC-F19-02, AC-F19-03, AC-F19-06 | TEST-F19-01, TEST-F19-02, TEST-F19-03, TEST-F19-06 |
 
 ## 2. Business rules
 
@@ -57,16 +58,16 @@ Issue: #2
 | BR-04 | One Pending request or active loan per type per borrower | F-03, SR-03 (database guard) | 1 | AC-F03-03, AC-SR03-04 | TEST-F03-03, TEST-SR03-04 |
 | BR-05 | Due date is the Bangkok checkout date plus the loan period. Default loan period 7 days, allowed 1 to 14 (CR-L7-01). | F-04 (due date), SR-03 (database constraint), F-12 (edit form, Sprint 2) | 1, 2 | AC-F04-03, AC-SR03-02, AC-CR01-01, AC-CR01-02 | TEST-F04-03, TEST-SR03-02, TEST-CR01-01, TEST-CR01-02 |
 | BR-06 | Allowed request transitions: Fulfilled and Cancelled (Sprint 1), Rejected (Sprint 2) | F-04 (Fulfilled), F-03 (Cancelled), F-08 (Rejected) | 1, 2 | AC-F04-02, AC-F04-08, AC-F03-06, AC-F03-07 | TEST-F04-02, TEST-F04-08, TEST-F03-06, TEST-F03-07 |
-| BR-07 | A loan is returned only once | F-09 | 2 | Sprint 2 contract | Sprint 2 contract |
-| BR-08 | Allowed copy transitions: checkout and maintenance switch (Sprint 1), return and Retired (Sprint 2) | F-04 (checkout), F-06 (maintenance), F-09 (return), F-13 (Retired) | 1, 2 | AC-F04-02, AC-F06-01, AC-F06-02 | TEST-F04-02, TEST-F06-01, TEST-F06-02 |
-| BR-09 | Overdue is calculated from the Bangkok date | F-10 | 2 | Sprint 2 contract | Sprint 2 contract |
-| BR-10 | At most 3 active loans, Pending requests counted | F-11 | 2 | Sprint 2 contract | Sprint 2 contract |
-| BR-11 | An overdue loan blocks new requests and checkouts | F-11 | 2 | Sprint 2 contract | Sprint 2 contract |
-| BR-12 | Asset tags are unique | SR-03 (database constraint), F-13 (create path, Sprint 2) | 1, 2 | AC-SR03-01 | TEST-SR03-01 |
-| BR-13 | Rejection reason of 1 to 500 characters | F-08 | 2 | Sprint 2 contract | Sprint 2 contract |
-| BR-14 | One renewal, not while overdue | F-16 | 3 | Sprint 3 contract | Sprint 3 contract |
-| BR-15 | Custodians act only in assigned labs | SR-01, applied in F-04, F-05, F-06 | 1, every sprint | AC-F04-01, AC-F04-07, AC-F05-02, AC-F06-03 | TEST-F04-01, TEST-F04-07, TEST-F05-02, TEST-F06-03 |
-| BR-16 | Borrowers see only their own records, and the catalog hides holders | SR-01, applied in F-02, F-03 | 1, every sprint | AC-F02-03, AC-F03-04, AC-F03-05 | TEST-F02-03, TEST-F03-04, TEST-F03-05 |
+| BR-07 | A loan is returned only once | F-09 | 2 | AC-F09-03 | TEST-F09-03 |
+| BR-08 | Allowed copy transitions: checkout and maintenance switch (Sprint 1), return and Retired (Sprint 2) | F-04 (checkout), F-06 (maintenance), F-09 (return), F-13 (Retired) | 1, 2 | AC-F04-02, AC-F06-01, AC-F06-02, AC-F09-01, AC-F09-02, AC-F13-05, AC-F13-06, AC-F13-07, AC-F13-08 | TEST-E2E-01, TEST-F04-02, TEST-F06-01, TEST-F06-02, TEST-F09-01, TEST-F09-02, TEST-F13-04, TEST-F13-05, TEST-F13-06, TEST-F13-07, TEST-F13-08 |
+| BR-09 | Overdue is calculated from the Bangkok date | F-10 | 2 | AC-F10-01, AC-F10-05, AC-F16-03, AC-F18-06, AC-F19-02 | TEST-F10-01, TEST-F10-05, TEST-F16-03, TEST-F18-06, TEST-F19-02 |
+| BR-10 | At most 3 active loans, Pending requests counted | F-11 | 2 | AC-F11-01, AC-F11-02, AC-F11-06 | TEST-F11-01, TEST-F11-02, TEST-F11-06 |
+| BR-11 | An overdue loan blocks new requests and checkouts | F-11 | 2 | AC-F11-03, AC-F11-04, AC-F11-05 | TEST-F11-03, TEST-F11-04, TEST-F11-05 |
+| BR-12 | Asset tags are unique | SR-03 (database constraint), F-13 (create path, Sprint 2) | 1, 2 | AC-SR03-01, AC-F13-03 | TEST-F13-02, TEST-SR03-01 |
+| BR-13 | Rejection reason of 1 to 500 characters | F-08 | 2 | AC-F08-02, AC-F08-08 | TEST-F08-02, TEST-F08-08 |
+| BR-14 | One renewal, not while overdue | F-16 | 3 | AC-F16-01, AC-F16-02, AC-F16-03, AC-F16-04 | TEST-E2E-F16-F09, TEST-F16-01, TEST-F16-02, TEST-F16-03, TEST-F16-04 |
+| BR-15 | Custodians act only in assigned labs | SR-01, applied in F-04, F-05, F-06 | 1, every sprint | AC-F04-01, AC-F04-07, AC-F05-02, AC-F06-03, AC-F08-04, AC-F09-04, AC-F10-04, AC-F12-04, AC-F13-04, AC-F14-02, AC-F16-05, AC-F17-03, AC-F18-02, AC-F19-04 | TEST-F04-01, TEST-F04-07, TEST-F05-01, TEST-F05-02, TEST-F06-03, TEST-F08-04, TEST-F09-04, TEST-F10-04, TEST-F12-04, TEST-F13-03, TEST-F14-02, TEST-F14-04, TEST-F16-05, TEST-F17-03, TEST-F18-02, TEST-F19-04 |
+| BR-16 | Borrowers see only their own records, and the catalog hides holders | SR-01, applied in F-02, F-03 | 1, every sprint | AC-F02-03, AC-F03-04, AC-F03-05 | TEST-E2E-01, TEST-F02-03, TEST-F03-04, TEST-F03-05 |
 | BR-17 | Pending requests do not reserve a copy, and availability is checked again at checkout | F-03, F-04 | 1 | AC-F03-08, AC-F04-04 | TEST-F03-08, TEST-F04-04 |
 
 ## 3. Non-functional requirements
@@ -75,18 +76,18 @@ Issue: #2
 | --- | --- | --- | --- | --- | --- | --- |
 | NFR-01 | Salted scrypt password hashes | F-01 | 1 | 1 | AC-F01-05 | TEST-F01-05 |
 | NFR-02 | Every protected endpoint returns 401 without a session | SR-01 | 1 | Every sprint | AC-SR01-01 | TEST-SR01-01 |
-| NFR-03 | Wrong role gets 403, another owner's record or unassigned lab gets 404 | SR-01, applied in F-03, F-04, F-05, F-06 | 1 | Every sprint | AC-F03-05, AC-F03-09, AC-F04-06, AC-F04-07, AC-F05-02, AC-F06-03 | TEST-F03-05, TEST-F03-09, TEST-F04-06, TEST-F04-07, TEST-F05-02, TEST-F06-03 |
+| NFR-03 | Wrong role gets 403, another owner's record or unassigned lab gets 404 | SR-01, applied in F-03, F-04, F-05, F-06 | 1 | Every sprint | AC-F03-05, AC-F03-09, AC-F04-06, AC-F04-07, AC-F05-02, AC-F06-03, AC-F08-04, AC-F09-04, AC-F10-04, AC-F16-05, AC-F18-03, AC-F19-04 | TEST-F03-05, TEST-F03-09, TEST-F04-06, TEST-F04-07, TEST-F05-01, TEST-F05-02, TEST-F06-03, TEST-F08-04, TEST-F09-04, TEST-F10-04, TEST-F16-05, TEST-F18-03, TEST-F19-04 |
 | NFR-04 | Hashed session token in an httpOnly cookie, 8 hour idle and 24 hour absolute expiry, logout deletes it | F-01 | 1 | 1 | AC-F01-03, AC-F01-06, AC-F01-07, AC-F01-08 | TEST-F01-03, TEST-F01-06, TEST-F01-07, TEST-F01-08 |
 | NFR-05 | 10 simultaneous checkouts of one copy create exactly 1 loan | F-04 | 1 | 1 | AC-F04-05 | TEST-F04-05 |
-| NFR-06 | Login rate limit, HTTP 429 | F-15 | 2 | 2 | Sprint 2 contract | Sprint 2 contract |
+| NFR-06 | Login rate limit, HTTP 429 | F-15 | 2 | 2 | AC-F15-01, AC-F15-02, AC-F15-03, AC-F15-04, AC-F15-05, AC-F15-06, AC-F15-07 | TEST-F15-01, TEST-F15-02, TEST-F15-03, TEST-F15-04, TEST-F15-05, TEST-F15-06, TEST-F15-07, TEST-F15-08, TEST-F15-09, TEST-F15-10, TEST-HARDEN-03 |
 | NFR-07 | One error shape, field messages, list loading, empty, and error states | SR-02 | 1 | Every sprint | AC-SR02-01, AC-SR02-02, AC-SR02-03 | TEST-SR02-01, TEST-SR02-02, TEST-SR02-03 |
-| NFR-08 | Correct dates at the Bangkok day boundary | F-04 (due date), F-10 (overdue) | 1 | 1, 2 | AC-F04-03 | TEST-F04-03 |
+| NFR-08 | Correct dates at the Bangkok day boundary | F-04 (due date), F-10 (overdue) | 1 | 1, 2 | AC-F04-03, AC-F10-01, AC-F11-03, AC-F16-03 | TEST-F04-03, TEST-F10-01, TEST-F11-03, TEST-F16-03 |
 | NFR-09 | Fresh clone to running app with seed data in at most 6 commands | SR-03 | 1 | Each release | AC-SR03-03 | TEST-SR03-03 |
 | NFR-10 | Data survives restart and redeployment | SR-04 | 1 (local) | 2 (GCP, Lab 5), 3 | AC-SR04-01 | TEST-SR04-01 |
 | NFR-11 | CI on every pull request blocks a failing merge | SR-05 | 2 (Lab 5) | 3 | AC-SR05-01, AC-SR05-02 | TEST-SR05-01 |
-| NFR-12 | At least 80% line coverage of domain services | SR-06 | 2 | 2 | Sprint 2 contract | Sprint 2 contract |
+| NFR-12 | At least 80% line coverage of domain services | SR-06 | 2 | 2 | Measured, no AC ID | `npm run test:coverage --workspace server` (96.89% lines at a local candidate, to be measured again on the merged `sprint-3` head before the release PR) |
 | NFR-13 | No real secrets in Git or the client bundle | SR-07 | 1 | Each release | AC-SR07-01 | TEST-SR07-01 |
-| NFR-14 | Catalog and request list within 1 second at p95 on the deployed app | SR-08 | 3 | 3 | Sprint 3 contract | Sprint 3 contract |
+| NFR-14 | Catalog and request list within 1 second at p95 on the deployed app | SR-08 | 3 | 3 | Measured, no AC ID | Specification `docs/sprints/sprint-3/SR-08-response-time.md` (PR #105) and script `infra/measure-response-time.sh` (PR #103), both in review; the result on the deployed app (issue #67) is pending the deployment |
 
 ## 4. Sprint 1 planned acceptance criteria and tests
 
