@@ -13,6 +13,7 @@ Issue: #2
 | 0.3 | 2026-11-07 | @ArmmyC | Section 3 records #16 as the contract Issue for F-03. |
 | 0.4 | 2026-11-29 | @Bank848 | CR-L7-01: SR-03 loan periods are 1 to 14 days. |
 | 0.5 | 2026-12-03 | @Bank848 | Section 4: status of every feature at final delivery, from the test run on the candidate commit. |
+| 0.6 | 2026-12-05 | @Bank848 | Section 4 rebuilt from one run on the merged `sprint-3` head `80458e8` (PRs #99 to #105 merged), replacing the counts from the local candidate. |
 
 ## How to read this inventory
 
@@ -108,13 +109,13 @@ These scope changes were agreed in the SRS reviews and are reflected above.
 
 ## 4. Status at final delivery
 
-Counts are executed automated tests whose title cites the feature. They are from a local candidate that is not in this repository and that did not include PR #104, and they are replaced by a run on the merged `sprint-3` head, with its commit named, before the release PR (candidate `9f1ec7f`: sprint-3 plus the heads of PRs #99, #100, #101; 3 shared, 348 server, 164 client, 11 end-to-end tests, none failed or skipped). Merge state is as of 2026-12-03.
+Counts are executed automated tests whose title cites the feature, from one run on the merged `sprint-3` head `80458e8` (PRs #99 to #105 merged; 3 shared, 354 server, 164 client, 11 end-to-end tests, none failed or skipped). Run date 2026-12-05. Deployment of the final release is recorded separately in the delivery report; this table does not claim it.
 
 | ID | Feature | Executed tests | Failed | Status |
 | --- | --- | --- | --- | --- |
 | F-01 | Sign-in, session, and current user | 69 | 0 | Done on sprint-3, tests pass |
 | F-02 | Equipment catalog | 18 | 0 | Done on sprint-3, tests pass |
-| F-03 | Borrow requests | 45 | 0 | Done on sprint-3, tests pass |
+| F-03 | Borrow requests | 47 | 0 | Done on sprint-3, tests pass |
 | F-04 | Custodian checkout | 74 | 0 | Done on sprint-3, tests pass |
 | F-05 | Active loan list | 16 | 0 | Done on sprint-3, tests pass |
 | F-06 | Copy maintenance status | 14 | 0 | Done on sprint-3, tests pass |
@@ -130,6 +131,4 @@ Counts are executed automated tests whose title cites the feature. They are from
 | F-16 | Loan renewal | 44 | 0 | Done on sprint-3, tests pass |
 | F-17 | Search and filter | 28 | 0 | Done on sprint-3, tests pass |
 | F-18 | Copy and borrower loan history | 44 | 0 | Done on sprint-3, tests pass |
-| F-19 | Inventory summary | 34 | 0 | Implemented, tests pass, PR #99 open and not yet merged |
-
-Deployment of the final release is recorded separately in the delivery report; this table does not claim it.
+| F-19 | Inventory summary | 34 | 0 | Done on sprint-3, tests pass |
