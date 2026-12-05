@@ -1,5 +1,9 @@
 import type { RequestHandler } from 'express';
-import { custodianLoansQuerySchema, returnLoanBodySchema } from '@cpe334-group/shared';
+import {
+  custodianLoansQuerySchema,
+  noQuerySchema,
+  returnLoanBodySchema,
+} from '@cpe334-group/shared';
 import { HttpError } from '../http/errors.js';
 import { checkQuery } from '../http/query.js';
 import { validateBody } from '../http/validate.js';
@@ -22,7 +26,8 @@ function parseLoanId(value: string): number {
 }
 
 export function loanHandlers({ loans }: { loans: LoanService }) {
-  const list: RequestHandler = async (_request, response) => {
+  const list: RequestHandler = async (request, response) => {
+    checkQuery(noQuerySchema, [], request.query);
     response.json({ items: await loans.listOwn(response.locals.user!.id) });
   };
 
