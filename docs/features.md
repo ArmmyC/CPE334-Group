@@ -108,7 +108,7 @@ These scope changes were agreed in the SRS reviews and are reflected above.
 
 ## 4. Status at final delivery
 
-Counts are executed automated tests whose title cites the feature (candidate commit `9f1ec7f`: sprint-3 plus the heads of PRs #99, #100, #101; 3 shared, 348 server, 164 client, 11 end-to-end tests, none failed or skipped). Merge state is as of 2026-12-03.
+Counts are executed automated tests whose title cites the feature. They are from a local candidate that is not in this repository and that did not include PR #104, and they are replaced by a run on the merged `sprint-3` head, with its commit named, before the release PR (candidate `9f1ec7f`: sprint-3 plus the heads of PRs #99, #100, #101; 3 shared, 348 server, 164 client, 11 end-to-end tests, none failed or skipped). Merge state is as of 2026-12-03.
 
 | ID | Feature | Executed tests | Failed | Status |
 | --- | --- | --- | --- | --- |
@@ -130,6 +130,6 @@ Counts are executed automated tests whose title cites the feature (candidate com
 | F-16 | Loan renewal | 44 | 0 | Done on sprint-3, tests pass |
 | F-17 | Search and filter | 28 | 0 | Done on sprint-3, tests pass |
 | F-18 | Copy and borrower loan history | 44 | 0 | Done on sprint-3, tests pass |
-| F-19 | Inventory summary | 34 | 0 | Implemented, tests pass, draft PR #99 not yet merged |
+| F-19 | Inventory summary | 34 | 0 | Implemented, tests pass, PR #99 open and not yet merged |
 
 Deployment of the final release is recorded separately in the delivery report; this table does not claim it.
