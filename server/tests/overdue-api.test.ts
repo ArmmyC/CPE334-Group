@@ -81,7 +81,7 @@ describe('TEST-F10-02 a borrower sees which loans are overdue (AC-F10-02, FR-13)
 
     expect(response.status).toBe(200);
     const byTag = Object.fromEntries(
-      response.body.map((loan: { assetTag: string; overdue: boolean }) => [
+      response.body.items.map((loan: { assetTag: string; overdue: boolean }) => [
         loan.assetTag,
         loan.overdue,
       ]),
@@ -229,7 +229,7 @@ describe('TEST-F10-05 a returned loan is not overdue and nothing is stored (AC-F
     const columns = await prisma.$queryRaw<{ column_name: string }[]>`
       SELECT column_name FROM information_schema.columns WHERE table_name = 'loan'`;
 
-    expect(response.body[0]).toMatchObject({ assetTag: 'RETURNED', overdue: false });
+    expect(response.body.items[0]).toMatchObject({ assetTag: 'RETURNED', overdue: false });
     expect(forCustodian.body.items).toEqual([]);
     expect(columns.map((column) => column.column_name)).not.toContain('overdue');
   });

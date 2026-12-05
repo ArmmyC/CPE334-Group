@@ -85,8 +85,8 @@ describe('TEST-LAB01-01 borrower screens check the session again on a 401 (SDS 4
     let ended = false;
     stubApi({
       'GET /api/auth/me': () => (ended ? sessionEnded() : json(borrower)),
-      'GET /api/requests': () => json([pendingRequest]),
-      'GET /api/loans': () => json([]),
+      'GET /api/requests': () => json({ items: [pendingRequest] }),
+      'GET /api/loans': () => json({ items: [] }),
       'POST /api/requests/10/cancel': () => {
         ended = true;
         return sessionEnded();

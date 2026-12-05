@@ -12,6 +12,7 @@ Sources: [SRS](../../srs.md) sections 3 and 4, [System-Level SDS](../../system-s
 | Version | Date | Author | Change |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-07 | @ArmmyC | First contract, written before the tests (#16). |
+| 0.2 | 2026-12-03 | @Bank848 | `GET /api/requests` and `GET /api/loans` return `{ "items": [...] }` instead of a bare array, as the other list endpoints do (SDS 5.1). Fixes #75 (LAB-03). |
 
 ## 1. Feature-Level SDS
 
@@ -71,9 +72,9 @@ No migration. The feature uses `borrow_request`, `loan`, `copy`, `equipment_type
 | Method and path | Access | Request | Success | Errors |
 | --- | --- | --- | --- | --- |
 | `POST /api/requests` | Borrower | `{ "equipmentTypeId": integer, "purpose"?: string, at most 500 characters }` | 201 with the request, status `PENDING` | 400 `VALIDATION_ERROR`, 401 `UNAUTHENTICATED`, 403 `FORBIDDEN` for a custodian, 403 `INVALID_ORIGIN`, 404 `NOT_FOUND`, 409 `DUPLICATE_REQUEST`, 409 `NO_AVAILABLE_COPY`, 503 `SERVICE_BUSY` |
-| `GET /api/requests` | Borrower | None | 200 with the caller's requests, newest first | 401 `UNAUTHENTICATED`, 403 `FORBIDDEN` |
+| `GET /api/requests` | Borrower | None | 200 `{ "items": [...] }` with the caller's requests, newest first. An empty list is `{ "items": [] }`. | 401 `UNAUTHENTICATED`, 403 `FORBIDDEN` |
 | `POST /api/requests/:id/cancel` | Borrower | No body | 200 with the request, status `CANCELLED` | 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 403 `INVALID_ORIGIN`, 404 `NOT_FOUND`, 409 `INVALID_STATUS` |
-| `GET /api/loans` | Borrower | None | 200 with the caller's loans, newest first. The list is empty until F-04 creates loans. | 401 `UNAUTHENTICATED`, 403 `FORBIDDEN` |
+| `GET /api/loans` | Borrower | None | 200 `{ "items": [...] }` with the caller's loans, newest first. The list is `{ "items": [] }` until F-04 creates loans. | 401 `UNAUTHENTICATED`, 403 `FORBIDDEN` |
 
 Response shapes, defined in `shared/src/requests.ts`:
 
@@ -119,7 +120,7 @@ API tests run against the test database with the fixed clock from F-01. Each tes
 | TEST-F03-01 | AC-F03-01 | API, UI | A borrower, and a type with one Available copy | Submit once with a purpose and once without. In the UI, submit the form with a purpose. | Both API calls return 201 with status `PENDING`. The purpose is stored as given, or as null when omitted. The UI shows the success message. |
 | TEST-F03-02 | AC-F03-02 | API | A type whose copies are all On loan or In maintenance | Submit a request for the type | 409 `NO_AVAILABLE_COPY`. No request row is created, and the copy statuses do not change. |
 | TEST-F03-03 | AC-F03-03 | API | A borrower with a Pending request for a type, a second borrower with an active loan of a copy of a type, and a type with two Available copies for the parallel case | Submit again for the first type. Submit for the second type. Send two parallel submits from one borrower for the third type. | Both repeats return 409 `DUPLICATE_REQUEST`. The parallel pair gives one 201 and one 409 `DUPLICATE_REQUEST`, and exactly one Pending request is stored. |
-| TEST-F03-04 | AC-F03-04 | API, UI | A borrower with requests in several statuses, another borrower with requests, and a loan inserted for the first borrower | Call `GET /api/requests` and `GET /api/loans`. Open `/my`. | Each list contains only the caller's records, newest first, with the fields in section 2. The UI shows both tables. |
+| TEST-F03-04 | AC-F03-04 | API, UI | A borrower with requests in several statuses, another borrower with requests, and a loan inserted for the first borrower | Call `GET /api/requests` and `GET /api/loans`. Open `/my`. | Each response is `{ "items": [...] }` and contains only the caller's records, newest first, with the fields in section 2. The UI shows both tables. |
 | TEST-F03-05 | AC-F03-05 | API | Another borrower's Pending request and loan | Cancel the other request, and read the other loan by listing | Cancel returns 404 `NOT_FOUND`. The other request keeps its status. The other loan is not in the caller's list. |
 | TEST-F03-06 | AC-F03-06 | API, UI | A borrower with a Pending request | Cancel it, then submit again for the same type. In the UI, click Cancel on the row. | Cancel returns 200 with `CANCELLED`, and the new submit returns 201. The UI row shows Cancelled after the list reloads. |
 | TEST-F03-07 | AC-F03-07 | API | A borrower with a Cancelled request, and one with a Fulfilled request inserted for the test | Cancel each | Both return 409 `INVALID_STATUS`, and both statuses stay the same. |
