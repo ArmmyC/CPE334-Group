@@ -188,6 +188,8 @@ describe('TEST-F19-06 the inventory summary page (AC-F19-06, FR-21, SR-02)', () 
         ([input]) => String(input) === '/api/custodian/summary?to=2026-11-07',
       ),
     ).toBe(true);
+    // The boxes show the range of the answer, so the cleared From box shows the default again.
+    expect(await screen.findByDisplayValue(range.from)).toBe(screen.getByLabelText('From'));
   });
 
   it('disables Apply while its request is running', async () => {

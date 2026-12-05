@@ -134,14 +134,15 @@ describe('TEST-F19-02 active and overdue loans (AC-F19-02, BR-09)', () => {
 describe('TEST-F19-03 top equipment types by checkouts (AC-F19-03, FR-21)', () => {
   it('keeps the top 5 by checkouts then name, counting returned loans', async () => {
     const { app, custodian, borrower, labA, cookie } = await setUp();
+    // Created in reverse name order, so the name rule alone puts tied types in order.
     const counts: [string, number][] = [
-      ['Bravo', 3],
-      ['Alpha', 2],
-      ['Delta', 2],
-      ['Charlie', 1],
-      ['Echo', 1],
-      ['Foxtrot', 1],
       ['Golf', 1],
+      ['Foxtrot', 1],
+      ['Echo', 1],
+      ['Charlie', 1],
+      ['Delta', 2],
+      ['Alpha', 2],
+      ['Bravo', 3],
     ];
     for (const [name, count] of counts) {
       const type = await typeIn(labA.id, name);
