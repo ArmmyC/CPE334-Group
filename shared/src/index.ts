@@ -11,3 +11,4 @@ export * from './equipment-types.js';
 export * from './filters.js';
 export * from './loan-history.js';
 export * from './summary.js';
+export * from './query.js';
