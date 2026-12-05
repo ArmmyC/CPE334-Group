@@ -25,7 +25,7 @@ export function createSummaryService({ prisma, clock }: { prisma: PrismaClient; 
       custodianId: number,
       query: { from?: string; to?: string },
     ): Promise<SummaryResponse> {
-      // The F-10 rule decides today (BR-11), as a midnight-UTC date: its first 10 characters are YYYY-MM-DD.
+      // The F-10 rule decides today (BR-09), as a midnight-UTC date: its first 10 characters are YYYY-MM-DD.
       const today = bangkokToday(clock.now()).toISOString().slice(0, 10);
       const to = query.to ?? today;
       const from = query.from ?? shiftDate(to, -(SUMMARY_DEFAULT_DAYS - 1));
