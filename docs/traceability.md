@@ -87,7 +87,7 @@ Issue: #2
 | NFR-11 | CI on every pull request blocks a failing merge | SR-05 | 2 (Lab 5) | 3 | AC-SR05-01, AC-SR05-02 | TEST-SR05-01 |
 | NFR-12 | At least 80% line coverage of domain services | SR-06 | 2 | 2 | Measured, no AC ID | `npm run test:coverage --workspace server` (96.89% lines at a local candidate, to be measured again on the merged `sprint-3` head before the release PR) |
 | NFR-13 | No real secrets in Git or the client bundle | SR-07 | 1 | Each release | AC-SR07-01 | TEST-SR07-01 |
-| NFR-14 | Catalog and request list within 1 second at p95 on the deployed app | SR-08 | 3 | 3 | Measured, no AC ID | Specification `docs/sprints/sprint-3/SR-08-response-time.md` (PR #105) and script `infra/measure-response-time.sh` (PR #103), both in review; the result on the deployed app (issue #67) is pending the deployment |
+| NFR-14 | Catalog and request list within 1 second at p95 on the deployed app | SR-08 | 3 | 3 | AC-SR08-01 to AC-SR08-03 | TEST-SR08-01 (unit, in CI), TEST-SR08-02 (manual, deployed). Specification `docs/sprints/sprint-3/SR-08-response-time.md` (PR #105, merged) and script `infra/measure-response-time.sh` (PR #103, merged). The run on the deployed app (issue #67) is pending the deployment |
 
 ## 4. Sprint 1 planned acceptance criteria and tests
 
