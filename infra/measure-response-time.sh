@@ -2,9 +2,22 @@
 # NFR-14 (SR-08): 50 sequential requests each to the catalog and the borrower request list,
 # then the 95th percentile of the response times. The target is at most 1 second.
 # Usage: BASE_URL=https://... MEASURE_EMAIL=... MEASURE_PASSWORD=... infra/measure-response-time.sh [count]
+# MEASURE_EMAIL and MEASURE_PASSWORD must be a Borrower account: both routes are Borrower only
+# and a Custodian account gets 403. The script signs out again at the end.
+# infra/measure-response-time.sh --p95-of reads numbers on stdin and prints their 95th percentile
+# (used by the unit test TEST-SR08-01).
 # It reads data only and sends no Origin header. The password never appears in an argument list
 # or in the output. The result is printed as text and as one JSON line (the last line).
 set -euo pipefail
+
+# The 95th percentile (nearest rank) of the numbers on stdin: the value at rank ceil(0.95 * n).
+percentile95() {
+  sort -n | awk '{a[NR]=$1} END{if (NR==0) exit 1; r=int(0.95*NR); if (r<0.95*NR) r++; print a[r]}'
+}
+if [ "${1:-}" = "--p95-of" ]; then
+  percentile95
+  exit
+fi
 
 : "${BASE_URL:?BASE_URL is required}"
 : "${MEASURE_EMAIL:?MEASURE_EMAIL is required}"
@@ -13,7 +26,12 @@ BASE_URL="${BASE_URL%/}"
 COUNT="${1:-50}"
 TARGET_SECONDS=1
 jar="$(mktemp)"
-trap 'rm -f "$jar"' EXIT
+# Sign out on exit so a run does not leave a session on the server until it expires.
+signout() {
+  curl -s -o /dev/null --max-time 20 -b "$jar" -X POST "$BASE_URL/api/auth/logout" || true
+  rm -f "$jar"
+}
+trap signout EXIT
 
 # The login body is built here (no jq needed) with quotes and backslashes escaped.
 json_escape() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
@@ -31,7 +49,7 @@ p95() {
     [ "${status%% *}" = "200" ] || { echo "GET $path returned ${status%% *}" >&2; rm -f "$times"; exit 1; }
     echo "${status##* }" >> "$times"
   done
-  sort -n "$times" | awk -v n="$COUNT" 'BEGIN{r=int(0.95*n); if (r<0.95*n) r++} NR==r{print; exit}'
+  percentile95 < "$times"
   rm -f "$times"
 }
 
