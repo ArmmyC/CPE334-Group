@@ -1,7 +1,7 @@
 # Traceability Matrix
 
 Product: Lab Equipment Borrowing System
-Sources: [SRS v0.5](srs.md), [Feature inventory v0.1](features.md)
+Sources: [SRS v0.5](srs.md), [Feature inventory v0.6](features.md)
 Issue: #2
 
 ## Version history
@@ -12,6 +12,7 @@ Issue: #2
 | 0.2 | 2026-11-06 | @ArmmyC | AC-SR03-04 and TEST-SR03-04 added by the SR-03 contract in `docs/sprints/sprint-1/system-checks.md` (#12). BR-01 and BR-04 list the database guard. |
 | 0.3 | 2026-11-29 | @Bank848 | CR-L7-01: BR-05 range 1 to 14, AC-SR03-02 boundaries, and AC-CR01-01 and AC-CR01-02 with their tests. |
 | 0.4 | 2026-12-03 | @Bank848 | Final delivery: the "Sprint 2 contract" and "Sprint 3 contract" cells now list the AC and test IDs from the merged contracts, taken from the generated requirement-to-verification matrix (commit 9f1ec7f). Rows for NFR-14 and SR-06 to SR-08 have no AC in the contracts and say so. Rows that name more than one sprint (FR-14, FR-16, FR-17, BR-08, BR-12, BR-15, BR-16, NFR-03, NFR-08) list the IDs of every sprint (review of #102). |
+| 0.5 | 2026-12-05 | @Bank848 | NFR-12 coverage note updated from the run on the merged `sprint-3` head `80458e8`: server 97.13% and client 98.05% lines, 532 tests passed. |
 
 ## How to read this matrix
 
@@ -85,7 +86,7 @@ Issue: #2
 | NFR-09 | Fresh clone to running app with seed data in at most 6 commands | SR-03 | 1 | Each release | AC-SR03-03 | TEST-SR03-03 |
 | NFR-10 | Data survives restart and redeployment | SR-04 | 1 (local) | 2 (GCP, Lab 5), 3 | AC-SR04-01 | TEST-SR04-01 |
 | NFR-11 | CI on every pull request blocks a failing merge | SR-05 | 2 (Lab 5) | 3 | AC-SR05-01, AC-SR05-02 | TEST-SR05-01 |
-| NFR-12 | At least 80% line coverage of domain services | SR-06 | 2 | 2 | Measured, no AC ID | `npm run test:coverage --workspace server` (96.89% lines at a local candidate, to be measured again on the merged `sprint-3` head before the release PR) |
+| NFR-12 | At least 80% line coverage of domain services | SR-06 | 2 | 2 | Measured, no AC ID | `npm run test:coverage --workspace server` (97.13% lines on the merged `sprint-3` head `80458e8`, run 2026-12-05; client 98.05%) |
 | NFR-13 | No real secrets in Git or the client bundle | SR-07 | 1 | Each release | AC-SR07-01 | TEST-SR07-01 |
 | NFR-14 | Catalog and request list within 1 second at p95 on the deployed app | SR-08 | 3 | 3 | AC-SR08-01 to AC-SR08-03 | TEST-SR08-01 (unit, in CI), TEST-SR08-02 (manual, deployed). Specification `docs/sprints/sprint-3/SR-08-response-time.md` (PR #105, merged) and script `infra/measure-response-time.sh` (PR #103, merged). The run on the deployed app (issue #67) is pending the deployment |
 
