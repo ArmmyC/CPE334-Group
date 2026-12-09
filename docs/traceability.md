@@ -1,7 +1,7 @@
 # Traceability Matrix
 
 Product: Lab Equipment Borrowing System
-Sources: [SRS v0.5](srs.md), [Feature inventory v0.1](features.md)
+Sources: [SRS v0.5](srs.md), [Feature inventory v0.6](features.md)
 Issue: #2
 
 ## Version history
