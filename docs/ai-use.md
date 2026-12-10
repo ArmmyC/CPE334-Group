@@ -1,6 +1,6 @@
 # AI-Use Declaration
 
-This file lists the AI use in the Lab Equipment Borrowing System project, for the Sprint 1 release (`v0.1.0`). ArmmyC wrote the section for ArmmyC, and Bank848 wrote the section for Bank848.
+This file lists the AI use in the Lab Equipment Borrowing System project. The first two sections cover the Sprint 1 release (`v0.1.0`) and Lab 5. ArmmyC wrote the section for ArmmyC, and Bank848 wrote the section for Bank848.
 
 The prompts below are copied from the session transcripts. They are short because most of the work was done by repeating a short instruction inside a longer session, with the plan, the contracts, and the review rules already in context.
 
@@ -71,3 +71,111 @@ The prompts below are copied from the session transcripts. They are short becaus
   - The first cost figures in `deployment.md` had no source. ArmmyC asked for one, and the text now names the billing report and the date it was read.
 - **Process mistakes.** #28 was merged by ArmmyC five minutes before the review of #28 was posted. The review had three points: the catalog count test, the E2E request form, and the contract notes. They were fixed afterwards in the follow-up #38. Two earlier pull requests (#25 and #26) were merged by their author.
 - **Rules kept outside the model.** Nobody merges their own pull request. Changes to billable cloud resources and to review submissions are done only after Bank848 asks for them, and secrets stay in files outside the repository.
+
+## Bank848: Sprint 2, Lab 6 follow-up and Lab 7
+
+This section covers 21 to 29 November. It lists only Bank848's sessions. ArmmyC writes ArmmyC's own entries.
+
+| Date | Tool | Task assisted | Checked by |
+| --- | --- | --- | --- |
+| 2026-11-21 | Claude Code | Lab 6 work: running the UAT checks with Bank848, drafting the Lab 6 report, and the NG-F02 follow-up with a Playwright test (#48). | ArmmyC reviewed #48. |
+| 2026-11-21 to 2026-11-24 | Claude Code | Drafting contracts, tests and code for the Sprint 2 and Sprint 3 features, including features first planned for ArmmyC, on `feature/sprint-2-core`. | Not reviewed by ArmmyC when it was written. That branch is not released and doesn't count as complete. |
+| 2026-11-24 to 2026-11-28 | Claude Code | The #52 fix (#69) and F-08 request rejection (#70). | ArmmyC reviewed and merged both. |
+| 2026-11-24 to 2026-11-29 | Claude Code | CR-L7-01, the maximum loan period change for Lab 7 (#71). The first code was written on 24 November, before any teammate review. | ArmmyC requested changes, then approved. |
+| 2026-11-29 | Claude Code | Helping with Bank848's review of ArmmyC's F-15 pull request (#72). Claude had also drafted the first version of F-15 on 22 November, so that part of the review isn't independent, and the review says so. | ArmmyC replied with fixes before the merge. |
+| 2026-11-29 | Claude Code | F-09 loan return (#78), including a migration upgrade check on a local throwaway database. | ArmmyC requested changes, then approved and merged. |
+| 2026-11-29 | Claude Code with BrowserOS | Release pull requests #77 and #79, tags `v0.2.0-rc.5` and `v0.2.0-rc.6`, the merges back into `sprint-2`, and the post-deploy checks. Claude drove the signed-in browser for the checks, including one checkout and one return on the deployed app. | ArmmyC reviewed and merged both releases. Bank848 gave the go-ahead for each deployment. |
+| 2026-11-29 | Claude Code | Drafting the Lab 7 and Project Deliverable 2 reports, with screenshots from an automated browser. | Bank848 checks them before submission. |
+
+### Representative prompts
+
+| Date | Prompt | What it produced |
+| --- | --- | --- |
+| 2026-11-21 | "เพิ่ม Playwright test ให้ด้วย" (add a Playwright test too) | The browser test for NG-F02. |
+| 2026-11-22 | "ทำ F-17 ต่อเลย" (go on with F-17) | The F-17 prototype on `feature/sprint-2-core`. |
+| 2026-11-24 | "งั้นก็ทำ sprint 2 และก็ lab 7 กันต่อเถอะ" (let's continue Sprint 2 and Lab 7) | The start of the separate, reviewable pull requests and the Lab 7 change. |
+| 2026-11-27 | "#70 reply ถ้าไม่มีอะก็บอกให้เพื่อน merge ได้เลย" (reply on #70, and if nothing is left tell my teammate to merge) | The reply on #70. |
+
+### How the output was checked and corrected
+
+- **Teammate review.** On #71 ArmmyC found no code defects and asked for fixes in the records, such as the test rows, the version rows and the approval line. On #78 ArmmyC asked for the contract to name the right owner and authors, for TEST-F09-01 to send a borrow request before and after the return, and for TEST-F09-03 to check the whole history. Each was fixed before approval.
+- **Tests.** CI ran on every pull request into `sprint-2` and `main` in this period.
+- **A process mistake.** Much of the Sprint 2 and Sprint 3 code, and the first CR-L7-01 code, was written before the teammate saw the contract. A later review can't repair that order, and the reports say so.
+- **A limit that held.** A safety hook blocked an unauthenticated `POST` that Claude tried to send to the deployed return route. The check was not run another way, and it is recorded as not run. The automated suite covers the borrower refusal.
+
+## ArmmyC: Sprint 2, Lab 6 follow-up and Lab 7
+
+This section covers 21 to 29 November and lists only ArmmyC's sessions. Dates are Bangkok time. ArmmyC used two Claude Code sessions in this period: an author session for drafts and handed-over features, and a reviewer session for Bank848's pull requests. From 29 November the author session does not merge.
+
+| Date | Tool | Task assisted | Checked by |
+| --- | --- | --- | --- |
+| 2026-11-21 | Claude Code, reviewer session | Reviews of the NG-F02 follow-up (#48) and the rc.4 release (#51). | ArmmyC read each review before it was posted ("post it") and gave each merge instruction. Changes were requested on #48 before the approval. |
+| 2026-11-21 | Claude Code | Reading Bank848's Lab 6 handoff, listing the author and the merger of each pull request with `gh`, and drafting the Lab 6 appendix wording about merges. | The list comes from GitHub's `author` and `mergedBy` fields. It shows that #25, #26, #43, #44 and #46 were merged by their author after ArmmyC's approval. |
+| 2026-11-24 to 2026-11-26 | Claude Code, reviewer session | Reviews of the large Sprint 2 branch (#53, #54), the #52 fix (#69) and F-08 (#70). | ArmmyC agreed with the points before they were posted. #53 and #54 were closed and split. ArmmyC merged #69. |
+| 2026-11-28 | Claude Code | Merging #70 after the approval of 26 November, and collecting the Lab 7 Part C metrics (Issues, pull requests, CI runs and test counts) with `gh`. | Each number in the draft has its query or run ID. One count of pull requests by target branch was wrong in the second draft and was recounted. |
+| 2026-11-28 to 2026-11-29 | Claude Code | Drafts of Lab 7 Part C and Part D and Deliverable 2 Part A, and a check of the drafts against the Lab 7 handout and the announcement that no instructor or TA approval is needed. | ArmmyC reads the drafts before submission. Bank848 combines them into the reports. |
+| 2026-11-29 | Claude Code, reviewer session with the humanizer skill | Review of CR-L7-01 (#71) against the Lab 7 handout, then watching Bank848's pull requests and reviewing and merging #77 to #82. | ArmmyC set the rule in the session: review, approve, wait for one reply from Bank848, then merge. After that the session posted the reviews and merged without asking ArmmyC about each one. Changes were requested on #71, #78, #81 and #82 before approval, and CI passed before each merge. |
+| 2026-11-29 | Claude Code | F-15 login rate limit (#72), handed over by Bank848: contract versions 0.2 and 0.3, TEST-F15-10 (red, then green), the pull request text and the replies to the review. | Bank848 reviewed and merged it. |
+| 2026-11-29 | Claude Code | F-14 status history view (#83), handed over by Bank848: contract versions 0.2 and 0.3, a cursor test, the rebase onto `sprint-2`, TEST-F14-08 (red, then green) with the Load more fix, the pull request text and the reply to the review. | Bank848 requested changes, then approved and merged it. |
+| 2026-11-29 | Claude Code | This section: dates and prompts taken from the session transcripts and from GitHub. | ArmmyC read it before the pull request. Bank848 reviews it. |
+
+### Representative prompts
+
+| Date | Prompt | What it produced |
+| --- | --- | --- |
+| 2026-11-21 | "Check PR merges" | The table of author and merger for every pull request, used in the Lab 6 appendix. |
+| 2026-11-24 | "go review https://github.com/ArmmyC/CPE334-Group/pull/53 https://github.com/ArmmyC/CPE334-Group/pull/54" | The reviews that led to closing the large branch and splitting it into one pull request per feature. |
+| 2026-11-28 | "what is refresh lab 7 metric mean?", then "yes do it" | An explanation, then the Part C metrics with their sources and dates. |
+| 2026-11-28 | "do The real retro questions, and a check of the whole draft against the Lab 7 handout. and also check with Lab7 requirement too" | The gap check of the drafts against each Lab 7 section. |
+| 2026-11-29 | "So For this session, your job is reviewer so is it possible for you to monitor the github pr from bank and review it? with reference to Lab7 Labsheet." | The reviewer session that watched and reviewed Bank848's pull requests. |
+| 2026-11-29 | "So I have another session as reviewer and is the one who merge, for this session, you are developer" | The split between the two sessions. The author session stopped merging. |
+| 2026-11-29 | "Fix in #72 now" | The fixes for Bank848's review points on F-15. |
+| 2026-11-29 | "Yes, fix it here" | The F-14 Load more fix: contract row, red test, then the code. |
+
+### How the output was checked and corrected
+
+- **Red before green.** ArmmyC's code changes have a failing test commit before the fix: TEST-F15-10 (41c302a, then 39f99a4) and TEST-F14-08 (3a1ebc9, then 79937bf). The full suites were run locally against a PostgreSQL test database, and CI ran on every pull request.
+- **Wrong output that was caught.**
+  - The first TEST-F15-10 replaced Prisma's `$transaction` with a spy, which broke its return value. That test failed for the wrong reason. It was replaced with a wrapper that passes each call through, and the red commit has the right failure.
+  - The second Part C draft had wrong counts of pull requests by target branch. They were recounted from `gh`.
+  - The F-14 pull request first listed the Load more race as open but not blocking. Bank848's review asked for the fix before merge, and it was fixed in the same pull request.
+- **Review independence.** Bank848 drafted F-14 and F-15 with Claude before handing them over, then reviewed ArmmyC's pull requests for them. Both pull requests and Bank848's reviews say so.
+- **Process mistakes.** The reviewer session posted reviews and merged #77 to #82 without asking ArmmyC about each one. A local timing failure of TEST-F02-01 was reported in #72. The test was not skipped or changed, and it passed in CI.
+- **Rules kept outside the model.** Nobody merges their own pull request (`CLAUDE.md`). Before each write to GitHub the session checks that the active `gh` account is ArmmyC, because another process switched it more than once. The `demo` deployment needs Bank848's approval in GitHub, and ArmmyC's account cannot give it.
+
+## ArmmyC: Sprint 3 and the report drafts
+
+This section covers 29 November (Bangkok time) and lists only ArmmyC's author session, the Claude Code session that writes code and drafts and does not merge. Bank848's pull requests in the same period were reviewed and merged in ArmmyC's reviewer session, under the rule in the section above.
+
+| Date | Tool | Task assisted | Checked by |
+| --- | --- | --- | --- |
+| 2026-11-29 | Claude Code | F-16 loan renewal contract version 0.2 (#89). The 0.1 contract and a prototype of the tests and code were written on Bank848's side with Claude on 22 November, before any teammate review. | Bank848 reviewed and merged #89. |
+| 2026-11-29 | Claude Code | F-16 code (#93): applying Bank848's prototype patches with Bank848 as author, resolving the conflicts with F-09 and F-10, renaming the migration, the failing tests, then the fixes, contract version 0.3, the pull request text and the replies to the review. | Bank848 approved it and raised the Renew button in the review. After the fix Bank848 approved again and merged it. |
+| 2026-11-29 | Claude in Chrome, on ArmmyC's signed-in browser | Linking Issue #63 to its pull request in GitHub's Development panel. | ArmmyC asked for it and watched the browser. |
+| 2026-11-29 | Claude Code | F-18 loan history contract version 0.2 (#95). As with F-16, version 0.1 and a prototype came from Bank848's side with Claude on 22 November. | Bank848 reviewed and merged #95. |
+| 2026-11-29 | Claude Code | F-18 code (#97): applying Bank848's prototype patches with Bank848 as author, the failing tests, then the fixes, contract version 0.3, the System-Level SDS row, the pull request text and the replies to the review. | Bank848 requested changes on a late Load more, then approved and merged it. |
+| 2026-11-29 | Claude Code | Refreshing the Lab 7 Part C and Part D drafts and the Deliverable 2 Part A draft after #85 to #97, with the numbers pulled again with `gh`. | ArmmyC reads the drafts and sends them to Bank848 outside GitHub. Bank848 combines them into the reports. |
+| 2026-11-29 | Claude Code | This section, from the session transcript and GitHub. | ArmmyC read it before the pull request. Bank848 reviews it. |
+
+### Representative prompts
+
+| Date | Prompt | What it produced |
+| --- | --- | --- |
+| 2026-11-29 | "do it" | The F-16 tests and code from `sprint-3`, after the contract merge. |
+| 2026-11-29 | "fix it" | The Renew button fix in #93: a red test that renews two rows at once, then a set of loan ids in progress. |
+| 2026-11-29 | "use my chrome or my computer" | The Issue #63 link, done in ArmmyC's browser. |
+| 2026-11-29 | "is it our job?", then "do it" | A check that F-18 is assigned to ArmmyC, then the F-18 contract pull request. |
+| 2026-11-29 | "this from bank" | Reading Bank848's handoff and fixing the #97 review points, including a second asset tag so the heading check catches a stale list. |
+| 2026-11-29 | "do it" | The refreshed report drafts. |
+
+### How the output was checked and corrected
+
+- **Red before green.** Each fix has a failing test commit before it. F-16: `94ebd46`, then `c2367b0`, and `c2cf13e`, then `e4fd7c3` for the Renew button. F-18: `7a0780d`, then `12bc0b9`, and `06d4a6a`, then `d8cf144` for the late Load more. The full suites ran locally against a PostgreSQL test database before each push, and CI ran on every pull request.
+- **Wrong output that was caught.**
+  - The first TEST-F18-06 put two Active loans on one copy, which the one-active-loan-per-copy index refuses, so its first red result was a setup error. The test was rewritten with three copies and the red run was repeated.
+  - A staged change to `shared/src/filters.ts` slipped into the F-18 test commit. The commit was redone with the tests alone.
+  - A local `shared/dist` from an older build made one red run fail for the wrong reason. It was rebuilt and the red run was repeated.
+  - The full run on F-16 caught a missing `renewed` field in the F-10 page test fixture (`bb45eed`).
+  - A reply on #93 said the push had dismissed Bank848's approval. That was wrong, and the comment was edited to say the approval was on an older commit.
+- **Review independence.** Bank848 wrote the F-16 and F-18 prototypes with Claude, then reviewed ArmmyC's pull requests built on them. Both pull requests and the contracts say so. The patches keep Bank848 as their author.
+- **Rules kept outside the model.** The author session does not merge, and nothing goes to `main` until grading. Before each write to GitHub the session checks that the active `gh` account is ArmmyC.

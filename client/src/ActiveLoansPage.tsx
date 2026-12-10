@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { returnLoanBodySchema, type CustodianLoan } from '@cpe334-group/shared';
-import { ApiRequestError, fetchActiveLoans, returnLoan } from './api';
+import { ApiRequestError, fetchActiveLoans, renewLoan, returnLoan } from './api';
 import { useAuth } from './auth';
+import {
+  CustodianFilterBar,
+  NoMatches,
+  borrowerOptions,
+  hasFilters,
+  type CustodianFilters,
+  type FilterOption,
+} from './FilterBar';
 import { formatDateTime } from './MyRequestsPage';
+import { OverdueBadge } from './OverdueBadge';
 import { errorMessage, useLoad } from './useLoad';
 
 // The return dialog (F-09). The note is required and the custodian can mark the copy damaged.
@@ -158,11 +168,109 @@ function ReturnDialog({
 export function ActiveLoansPage() {
   const [selected, setSelected] = useState<CustodianLoan | null>(null);
   const [notice, setNotice] = useState<{ kind: 'success' | 'warning'; text: string } | null>(null);
-  const { state, reload } = useLoad(fetchActiveLoans, 'custodian-loans');
+  // F-10: the filter stays on when the list reloads after a return or a retry.
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  // F-16: the ids of the loans whose renewal is in progress, so each button stays disabled until
+  // its own answer arrives, even while another row is renewed.
+  const [renewing, setRenewing] = useState<ReadonlySet<number>>(new Set());
+  const { recheck } = useAuth();
+  // F-17: the chosen filters stay when the list reloads. Each answer carries its own query, so
+  // the page never reads a filtered answer as the full list.
+  const [filters, setFilters] = useState<CustodianFilters>({});
+  const [borrowers, setBorrowers] = useState<FilterOption[]>([]);
+  const { state, reload } = useLoad(
+    async () => {
+      const query = { overdueOnly, ...filters };
+      return { query, items: await fetchActiveLoans(query) };
+    },
+    `custodian-loans-${overdueOnly}-${filters.labId ?? ''}-${filters.borrowerId ?? ''}`,
+  );
+  const unfiltered =
+    state.status === 'ready' && !state.data.query.overdueOnly && !hasFilters(state.data.query);
+  const shownBorrowers = unfiltered ? borrowerOptions(state.data.items) : borrowers;
+
+  useEffect(() => {
+    if (
+      state.status === 'ready' &&
+      !state.data.query.overdueOnly &&
+      !hasFilters(state.data.query)
+    ) {
+      setBorrowers(borrowerOptions(state.data.items));
+    }
+  }, [state]);
+
+  function clearFilters() {
+    setNotice(null);
+    setFilters({});
+    setOverdueOnly(false);
+  }
+
+  // F-16 (contract section 3): one click renews the loan. A refusal or an unreadable success
+  // means the row is out of date, so the list reloads. A 401 checks the session again. Any other
+  // error shows the server message, and only a request with no answer is a network failure.
+  async function handleRenew(loan: CustodianLoan) {
+    setNotice(null);
+    setRenewing((ids) => new Set(ids).add(loan.id));
+    try {
+      const result = await renewLoan(loan.id);
+      setNotice({
+        kind: 'success',
+        text: `Renewed ${loan.assetTag}. New due date ${result.dueDate}.`,
+      });
+      reload();
+    } catch (error) {
+      if (!(error instanceof ApiRequestError)) {
+        setNotice({ kind: 'warning', text: 'Could not reach the server.' });
+      } else if (error.status === 401) {
+        recheck();
+      } else if (
+        error.code === 'UNREADABLE_ANSWER' ||
+        error.status === 409 ||
+        error.status === 404
+      ) {
+        setNotice({
+          kind: 'warning',
+          text: error.status === 404 ? 'Loan not found.' : error.message,
+        });
+        reload();
+      } else {
+        setNotice({ kind: 'warning', text: error.message });
+      }
+    } finally {
+      setRenewing((ids) => {
+        const next = new Set(ids);
+        next.delete(loan.id);
+        return next;
+      });
+    }
+  }
 
   return (
     <section>
       <h1 className="h3">Active loans</h1>
+      <div className="form-check mb-3">
+        <input
+          id="overdue-only"
+          type="checkbox"
+          className="form-check-input"
+          checked={overdueOnly}
+          onChange={(event) => {
+            setNotice(null);
+            setOverdueOnly(event.target.checked);
+          }}
+        />
+        <label htmlFor="overdue-only" className="form-check-label">
+          Overdue only
+        </label>
+      </div>
+      <CustodianFilterBar
+        borrowers={shownBorrowers}
+        filters={filters}
+        onChange={(next) => {
+          setNotice(null);
+          setFilters(next);
+        }}
+      />
       {notice && (
         <div role="status" className={`alert alert-${notice.kind}`}>
           {notice.text}
@@ -177,10 +285,18 @@ export function ActiveLoansPage() {
           </button>
         </div>
       )}
-      {state.status === 'ready' && state.data.length === 0 && (
-        <p className="text-body-secondary">No active loans in your labs.</p>
-      )}
-      {state.status === 'ready' && state.data.length > 0 && (
+      {state.status === 'ready' &&
+        state.data.items.length === 0 &&
+        (hasFilters(state.data.query) ? (
+          <NoMatches onClear={clearFilters} />
+        ) : (
+          <p className="text-body-secondary">
+            {state.data.query.overdueOnly
+              ? 'No overdue loans in your labs.'
+              : 'No active loans in your labs.'}
+          </p>
+        ))}
+      {state.status === 'ready' && state.data.items.length > 0 && (
         <div className="table-responsive">
           <table className="table align-middle">
             <thead>
@@ -197,15 +313,34 @@ export function ActiveLoansPage() {
               </tr>
             </thead>
             <tbody>
-              {state.data.map((loan) => (
+              {state.data.items.map((loan) => (
                 <tr key={loan.id}>
-                  <td>{loan.borrower.name}</td>
+                  <td>
+                    <Link to={`/custodian/borrowers/${loan.borrower.id}/loans`}>
+                      {loan.borrower.name}
+                    </Link>
+                  </td>
                   <td>{loan.equipmentType.name}</td>
                   <td>{loan.lab.name}</td>
                   <td>{loan.assetTag}</td>
                   <td>{formatDateTime(loan.checkedOutAt)}</td>
-                  <td>{loan.dueDate}</td>
                   <td>
+                    {loan.dueDate}
+                    {loan.overdue && <OverdueBadge />}
+                  </td>
+                  <td className="text-nowrap">
+                    {loan.renewed ? (
+                      <span className="text-body-secondary me-2">Renewed</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary btn-sm me-2"
+                        disabled={renewing.has(loan.id)}
+                        onClick={() => void handleRenew(loan)}
+                      >
+                        Renew
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn btn-outline-primary btn-sm"

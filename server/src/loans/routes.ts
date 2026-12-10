@@ -1,22 +1,18 @@
 import type { RequestHandler } from 'express';
-import { custodianLoansQuerySchema, returnLoanBodySchema } from '@cpe334-group/shared';
+import {
+  custodianLoansQuerySchema,
+  noQuerySchema,
+  returnLoanBodySchema,
+} from '@cpe334-group/shared';
 import { HttpError } from '../http/errors.js';
+import { checkQuery } from '../http/query.js';
 import { validateBody } from '../http/validate.js';
 import type { LoanService } from './service.js';
 
-// Only `status` is a known parameter in Sprint 1. The overdue, lab, and borrower filters come
-// later, and an unknown parameter is refused (SDS 5.1).
+// `status`, `overdue`, `labId`, and `borrowerId` are the known parameters (F-10, F-17). An unknown
+// parameter is refused (SDS 5.1).
 function checkCustodianListQuery(query: Record<string, unknown>) {
-  const unknown = Object.keys(query).filter((key) => key !== 'status');
-  if (unknown.length > 0) {
-    throw new HttpError(
-      400,
-      'VALIDATION_ERROR',
-      'Check the highlighted fields.',
-      Object.fromEntries(unknown.map((name) => [name, 'Unknown parameter.'])),
-    );
-  }
-  validateBody(custodianLoansQuerySchema, query);
+  return checkQuery(custodianLoansQuerySchema, ['status', 'overdue', 'labId', 'borrowerId'], query);
 }
 
 // Digits only, within the 32-bit integer range. Anything else cannot be a loan this custodian can
@@ -30,14 +26,20 @@ function parseLoanId(value: string): number {
 }
 
 export function loanHandlers({ loans }: { loans: LoanService }) {
-  const list: RequestHandler = async (_request, response) => {
-    response.json(await loans.listOwn(response.locals.user!.id));
+  const list: RequestHandler = async (request, response) => {
+    checkQuery(noQuerySchema, [], request.query);
+    response.json({ items: await loans.listOwn(response.locals.user!.id) });
   };
 
   // F-05. The custodian comes from the session, never from the request (SDS 2.4).
   const listForCustodian: RequestHandler = async (request, response) => {
-    checkCustodianListQuery(request.query);
-    response.json({ items: await loans.listActiveForCustodian(response.locals.user!.id) });
+    const query = checkCustodianListQuery(request.query);
+    const items = await loans.listActiveForCustodian(response.locals.user!.id, {
+      overdueOnly: query.overdue === 'true',
+      labId: query.labId,
+      borrowerId: query.borrowerId,
+    });
+    response.json({ items });
   };
 
   // F-09. The id is checked first, so a bad id is a 404 before the body is read.
@@ -47,5 +49,11 @@ export function loanHandlers({ loans }: { loans: LoanService }) {
     response.json(await loans.returnLoan(response.locals.user!.id, loanId, body));
   };
 
-  return { list, listForCustodian, returnLoan };
+  // F-16. No body: the new due date comes from the loan and its type.
+  const renewLoan: RequestHandler = async (request, response) => {
+    const loanId = parseLoanId(String(request.params.id));
+    response.json(await loans.renewLoan(response.locals.user!.id, loanId));
+  };
+
+  return { list, listForCustodian, returnLoan, renewLoan };
 }

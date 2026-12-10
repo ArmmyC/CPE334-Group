@@ -277,13 +277,17 @@ describe('Supporting check: unknown query parameter', () => {
     const { cookie } = await signIn(app);
     const { a1 } = await seedCatalog();
 
-    for (const path of ['/api/equipment-types', `/api/equipment-types/${a1.id}`]) {
-      const response = await get(app, cookie, `${path}?q=arduino`);
+    // F-17 made q valid on the list, so the list gets an unknown name and the detail keeps q.
+    for (const [path, name] of [
+      ['/api/equipment-types', 'x'],
+      [`/api/equipment-types/${a1.id}`, 'q'],
+    ]) {
+      const response = await get(app, cookie, `${path}?${name}=arduino`);
 
       expect(response.status).toBe(400);
       const { error } = apiErrorSchema.parse(response.body);
       expect(error.code).toBe('VALIDATION_ERROR');
-      expect(error.fields).toHaveProperty('q');
+      expect(error.fields).toHaveProperty(name);
     }
   });
 });

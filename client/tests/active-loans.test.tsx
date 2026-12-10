@@ -38,6 +38,8 @@ function loan(
     checkedOutAt,
     dueDate,
     status: 'ACTIVE',
+    overdue: false,
+    renewed: false,
   };
 }
 

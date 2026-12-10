@@ -22,6 +22,7 @@ function loan(id: number, tag: string) {
     dueDate: '2026-11-12',
     status: 'ACTIVE',
     overdue: false,
+    renewed: false,
   };
 }
 

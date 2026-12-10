@@ -11,6 +11,8 @@ Issue: #3
 | 0.1 | 2026-11-04 | @ArmmyC | First System-Level SDS for teammate review. Includes fixes from an independent check against Part C, the SRS, the scaffold code, and the Lab 5 kit, and from the PR #10 review. |
 | 0.2 | 2026-11-06 | @ArmmyC | From the SR-03 work (#12): `P2002` reports columns, not the index name (2.5). The seed has no On loan sample until F-04, the smoke account's hash follows `SMOKE_PASSWORD`, and overlapping seed runs both finish (3.5). |
 | 0.3 | 2026-11-29 | @Bank848 | CR-L7-01: the `loan_period_days` check and its two descriptions change from 1 to 30 to 1 to 14. |
+| 0.4 | 2026-11-29 | @Bank848 | F-12 (#59): `DUPLICATE_NAME` in 2.5 and 5.3, the `GET` equipment types route in 5.2, and the repeated route id parsing in 11. |
+| 0.5 | 2026-11-29 | @ArmmyC | F-18 (#65): the copy and borrower loan history pages in the page table (4.1). |
 
 ## 1. Purpose and scope
 
@@ -99,7 +101,7 @@ PostgreSQL row locks make the step 2 and step 4 updates succeed for only one tra
 
 **Request creation** (BR-03, BR-04, and later BR-10, BR-11). The transaction starts with `SELECT id FROM "user" WHERE id = :borrowerId FOR UPDATE`. This serializes all request creation for one borrower, and checkout locks the same row in its step 1. A checkout of the borrower's Pending request therefore cannot commit between the active-loan check and the Pending check. The same lock covers the Sprint 2 limits on active loans and overdue loans.
 
-**Constraint errors.** Prisma reports a unique violation, including a partial unique index, as error `P2002`, with `meta.target` listing the constrained columns rather than the index name. The error mapper uses the model and those columns to pick the 409 rule code (`DUPLICATE_REQUEST`, `COPY_NOT_AVAILABLE`, `INVALID_STATUS`, `DUPLICATE_ASSET_TAG`), so a constraint that catches a race never shows as a 500.
+**Constraint errors.** Prisma reports a unique violation, including a partial unique index, as error `P2002`, with `meta.target` listing the constrained columns rather than the index name. The error mapper uses the model and those columns to pick the 409 rule code (`DUPLICATE_REQUEST`, `COPY_NOT_AVAILABLE`, `INVALID_STATUS`, `DUPLICATE_ASSET_TAG`, `DUPLICATE_NAME`), so a constraint that catches a race never shows as a 500.
 
 **Connection pool.** Prisma's pool size comes from `connection_limit` in `DATABASE_URL`. Its default is `num_cpus * 2 + 1`, which is 3 on a 1 vCPU Cloud Run instance, so the design sets `connection_limit=5` in every environment. Cloud Run runs at most 3 instances (section 10), so the service uses at most 15 connections. That stays under the 25 a `db-f1-micro` Cloud SQL instance allows and leaves room for the migration job.
 
@@ -185,7 +187,9 @@ Every service that changes a request, loan, or copy status calls one history fun
 | Active loans | `/custodian/loans` | Custodian | 1 | Borrower, asset tag, checkout date, due date. Overdue filter in Sprint 2. Return and renew actions in Sprint 2 and 3. |
 | Copies | `/custodian/copies` | Custodian | 1 | Copies in assigned labs with a status switch. Add and retire in Sprint 2. |
 | Equipment types | `/custodian/types` | Custodian | 2 | Create and edit types |
-| History | `/custodian/history` | Custodian | 2 | History entries, with copy and borrower history in Sprint 3 |
+| History | `/custodian/history` | Custodian | 2 | History entries |
+| Copy loan history | `/custodian/copies/:id/loans` | Custodian | 3 | Every loan of one copy, opened from the Copies page |
+| Borrower loan history | `/custodian/borrowers/:id/loans` | Custodian | 3 | The borrower's loans in assigned labs, opened from a borrower name |
 | Summary | `/custodian/summary` | Custodian | 3 | Inventory summary per lab |
 
 After login a borrower lands on the catalog and a custodian on pending requests. The header shows the user's name and role and a Logout button on every page. On page load the SPA calls `GET /api/auth/me` to restore the user (FR-03). A route for the other role, or any route while logged out, redirects to the user's home page or to login. This is for usability only, and the API enforces every permission again.
@@ -238,6 +242,7 @@ The feature contracts define each endpoint's fields and errors. This list fixes 
 | `PATCH /api/custodian/copies/:id` | Custodian | 1, 2 | Change status. Sprint 1 allows Available and In maintenance. Sprint 2 adds Retired. On loan is never accepted as a target. |
 | `POST /api/custodian/requests/:id/reject` | Custodian | 2 | Reject with a reason |
 | `POST /api/custodian/loans/:id/return` | Custodian | 2 | Record a return |
+| `GET /api/custodian/equipment-types` | Custodian | 2 | Assigned labs and their types |
 | `POST`, `PATCH /api/custodian/equipment-types` | Custodian | 2 | Create and edit types |
 | `POST /api/custodian/copies` | Custodian | 2 | Add a copy |
 | `GET /api/custodian/history` | Custodian | 2 | History entries in assigned labs |
@@ -264,7 +269,7 @@ A successful response returns the resource or `{ "items": [...] }`. Every error 
 | 403 | `INVALID_ORIGIN` | A state-changing request comes from another origin (section 7.4) |
 | 404 | `NOT_FOUND` | The record does not exist, belongs to another borrower, or is in an unassigned lab (D-08). This includes a `copyId` in a request body that the custodian cannot see. |
 | 413 | `PAYLOAD_TOO_LARGE` | The body is over 100kb. The scaffold maps this to 500 today, and the F-01 work adds the mapping. |
-| 409 | A rule code, for example `COPY_NOT_AVAILABLE`, `COPY_MISMATCH`, `DUPLICATE_REQUEST`, `NO_AVAILABLE_COPY`, `INVALID_STATUS`, `DUPLICATE_ASSET_TAG` | A business rule refuses the change, including a unique constraint that catches a race (section 2.5). Nothing is changed. |
+| 409 | A rule code, for example `COPY_NOT_AVAILABLE`, `COPY_MISMATCH`, `DUPLICATE_REQUEST`, `NO_AVAILABLE_COPY`, `INVALID_STATUS`, `DUPLICATE_ASSET_TAG`, `DUPLICATE_NAME` | A business rule refuses the change, including a unique constraint that catches a race (section 2.5). Nothing is changed. |
 | 429 | `TOO_MANY_ATTEMPTS` | Login rate limit (NFR-06, Sprint 2) |
 | 500 | `INTERNAL_ERROR` | An unexpected error. The response never contains a stack trace, SQL, or internal IDs. The server logs the details. |
 | 503 | `SERVICE_BUSY` | The database pool or a transaction timed out (Prisma `P2028`, section 2.5). Nothing is changed, and the client may retry. |
@@ -435,6 +440,7 @@ flowchart LR
 | Partial indexes written in SQL inside Prisma migrations | Prisma does not show them in `schema.prisma` | Each one has a comment naming its business rule, and API tests cover the behaviour |
 | One time zone (A-06) | No per-user time zones | The department works in Asia/Bangkok only |
 | Lab-scoped custodian access (D-06, Q-05) | Depends on the TA's answer to Q-05 | If the answer changes, the scope filter in section 6.2 changes in one place |
+| Each route module parses the id in the path itself (`catalog`, `checkout`, `copies`, `equipment-types`, `loans`, `requests`) | The copies of one rule can drift apart | Duplicated code, recorded with F-12. Each route has its own 404 for a bad id. |
 
 ## 12. Requirement coverage of this design
 

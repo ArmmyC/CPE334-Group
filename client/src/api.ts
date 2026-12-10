@@ -1,37 +1,54 @@
 import {
   apiErrorSchema,
   availableCopyListSchema,
+  borrowRequestListSchema,
   borrowRequestSchema,
   checkoutResultSchema,
   catalogResponseSchema,
   currentUserSchema,
   custodianCopiesResponseSchema,
   custodianCopySchema,
+  custodianEquipmentTypeSchema,
+  custodianEquipmentTypesResponseSchema,
   custodianLoansResponseSchema,
   equipmentTypeDetailSchema,
   healthResponseSchema,
-  loanSchema,
+  historyResponseSchema,
+  loanHistoryResponseSchema,
+  loanListSchema,
   pendingRequestListSchema,
   rejectRequestResultSchema,
+  renewLoanResultSchema,
   returnLoanResultSchema,
+  summaryResponseSchema,
   type AvailableCopy,
   type BorrowRequest,
   type CheckoutResult,
   type CreateRequest,
   type CatalogResponse,
   type ChangeableCopyStatus,
+  type CreateCopyBody,
   type CurrentUser,
+  type CustodianEquipmentType,
+  type CustodianEquipmentTypesResponse,
+  type EquipmentTypeCreateBody,
+  type EquipmentTypeEditBody,
   type CustodianCopy,
   type CustodianLoan,
   type EquipmentTypeDetail,
   type HealthResponse,
+  type HistoryEntityType,
+  type HistoryResponse,
   type Loan,
+  type LoanHistoryResponse,
   type LoginRequest,
   type PendingRequest,
   type RejectRequestBody,
+  type RenewLoanResult,
   type RejectRequestResult,
   type ReturnLoanBody,
   type ReturnLoanResult,
+  type SummaryResponse,
 } from '@cpe334-group/shared';
 
 // An API error in the shared shape (SDS 5.3), with `fields` for validation errors.
@@ -84,6 +101,16 @@ async function readAnswer<T>(
   }
 }
 
+// F-17: the query string of the chosen filters. A filter that is off is left out.
+function queryString(filters: Record<string, string | number | boolean | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== false && value !== '') params.set(name, String(value));
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
 export async function fetchHealth(): Promise<HealthResponse> {
   const response = await fetch('/api/health');
   return healthResponseSchema.parse(await response.json());
@@ -124,13 +151,13 @@ export async function logout(): Promise<void> {
 // The borrower's own requests, newest first (F-03).
 export async function fetchMyRequests(): Promise<BorrowRequest[]> {
   const response = await send('/api/requests', { method: 'GET' });
-  return borrowRequestSchema.array().parse(await response.json());
+  return borrowRequestListSchema.parse(await response.json()).items;
 }
 
 // The borrower's own loans, newest first (F-03).
 export async function fetchMyLoans(): Promise<Loan[]> {
   const response = await send('/api/loans', { method: 'GET' });
-  return loanSchema.array().parse(await response.json());
+  return loanListSchema.parse(await response.json()).items;
 }
 
 export async function submitRequest(input: CreateRequest): Promise<BorrowRequest> {
@@ -147,8 +174,12 @@ export async function cancelRequest(id: number): Promise<BorrowRequest> {
 }
 
 // The Pending requests in the custodian's labs, oldest first (F-04).
-export async function fetchPendingRequests(): Promise<PendingRequest[]> {
-  const response = await send('/api/custodian/requests?status=PENDING', { method: 'GET' });
+export async function fetchPendingRequests(
+  filters: { labId?: number; borrowerId?: number } = {},
+): Promise<PendingRequest[]> {
+  const { labId, borrowerId } = filters;
+  const query = queryString({ status: 'PENDING', labId, borrowerId });
+  const response = await send(`/api/custodian/requests${query}`, { method: 'GET' });
   return pendingRequestListSchema.parse(await response.json()).items;
 }
 
@@ -179,6 +210,26 @@ export async function rejectRequest(
   return readAnswer(response, rejectRequestResultSchema);
 }
 
+export type LoanHistoryKind = 'copy' | 'borrower';
+
+// F-18: one page of the loans of a copy or a borrower. `beforeId` continues after the last loan
+// of the previous page.
+export async function fetchLoanHistory(
+  kind: LoanHistoryKind,
+  id: string | number,
+  beforeId?: number,
+): Promise<LoanHistoryResponse> {
+  const base = kind === 'copy' ? 'copies' : 'borrowers';
+  const query = beforeId === undefined ? '' : `?beforeId=${beforeId}`;
+  const response = await send(
+    `/api/custodian/${base}/${encodeURIComponent(String(id))}/loans${query}`,
+    {
+      method: 'GET',
+    },
+  );
+  return loanHistoryResponseSchema.parse(await response.json());
+}
+
 // F-06 copy maintenance status (SDS 5.2).
 export async function fetchCustodianCopies(): Promise<CustodianCopy[]> {
   const response = await send('/api/custodian/copies', { method: 'GET' });
@@ -193,12 +244,22 @@ export async function changeCopyStatus(
     method: 'PATCH',
     body: JSON.stringify({ status }),
   });
-  return custodianCopySchema.parse(await response.json());
+  return readAnswer(response, custodianCopySchema);
 }
 
 // F-05 active loans in the custodian's labs, earliest due date first (SDS 5.2).
-export async function fetchActiveLoans(): Promise<CustodianLoan[]> {
-  const response = await send('/api/custodian/loans', { method: 'GET' });
+export async function fetchActiveLoans({
+  overdueOnly = false,
+  labId,
+  borrowerId,
+}: {
+  overdueOnly?: boolean;
+  labId?: number;
+  borrowerId?: number;
+} = {}): Promise<CustodianLoan[]> {
+  // A filter that is off is left out, because the API refuses overdue=false (F-10).
+  const query = queryString({ overdue: overdueOnly || undefined, labId, borrowerId });
+  const response = await send(`/api/custodian/loans${query}`, { method: 'GET' });
   return custodianLoansResponseSchema.parse(await response.json()).items;
 }
 
@@ -211,13 +272,92 @@ export async function returnLoan(id: number, body: ReturnLoanBody): Promise<Retu
   return readAnswer(response, returnLoanResultSchema);
 }
 
+// F-16 renew a loan once (SDS 5.2).
+export async function renewLoan(id: number): Promise<RenewLoanResult> {
+  const response = await send(`/api/custodian/loans/${id}/renew`, { method: 'POST' });
+  return readAnswer(response, renewLoanResultSchema);
+}
+
 // F-02 catalog reads.
-export async function fetchCatalog(): Promise<CatalogResponse> {
-  const response = await send('/api/equipment-types', { method: 'GET' });
+export type CatalogFilters = {
+  q?: string;
+  category?: string;
+  labId?: number;
+  available?: boolean;
+};
+
+export async function fetchCatalog(filters: CatalogFilters = {}): Promise<CatalogResponse> {
+  const { q, category, labId, available } = filters;
+  const query = queryString({ q, category, labId, available });
+  const response = await send(`/api/equipment-types${query}`, { method: 'GET' });
   return catalogResponseSchema.parse(await response.json());
 }
 
 export async function fetchEquipmentType(id: string): Promise<EquipmentTypeDetail> {
   const response = await send(`/api/equipment-types/${encodeURIComponent(id)}`, { method: 'GET' });
   return equipmentTypeDetailSchema.parse(await response.json());
+}
+
+// F-14: one page of the history of the custodian's labs, newest first.
+export async function fetchHistory(
+  options: { entityType?: HistoryEntityType; beforeId?: number } = {},
+): Promise<HistoryResponse> {
+  const params = new URLSearchParams();
+  if (options.entityType) params.set('entityType', options.entityType);
+  if (options.beforeId !== undefined) params.set('beforeId', String(options.beforeId));
+  const query = params.toString();
+  const response = await send(`/api/custodian/history${query ? `?${query}` : ''}`, {
+    method: 'GET',
+  });
+  return historyResponseSchema.parse(await response.json());
+}
+
+// F-12 equipment type management (SDS 5.2).
+export async function fetchCustodianEquipmentTypes(): Promise<CustodianEquipmentTypesResponse> {
+  const response = await send('/api/custodian/equipment-types', { method: 'GET' });
+  return custodianEquipmentTypesResponseSchema.parse(await response.json());
+}
+
+export async function createEquipmentType(
+  body: EquipmentTypeCreateBody,
+): Promise<CustodianEquipmentType> {
+  const response = await send('/api/custodian/equipment-types', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return readAnswer(response, custodianEquipmentTypeSchema);
+}
+
+export async function updateEquipmentType(
+  id: number,
+  body: EquipmentTypeEditBody,
+): Promise<CustodianEquipmentType> {
+  const response = await send(`/api/custodian/equipment-types/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+  return readAnswer(response, custodianEquipmentTypeSchema);
+}
+
+// F-13: add a copy to an equipment type in the custodian's labs.
+export async function createCopy(body: CreateCopyBody): Promise<CustodianCopy> {
+  const response = await send('/api/custodian/copies', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  return readAnswer(response, custodianCopySchema);
+}
+
+// F-19: the inventory summary. No range sends the plain URL and the server picks the last 30 days.
+export async function fetchSummary(
+  range: { from?: string; to?: string } = {},
+): Promise<SummaryResponse> {
+  const params = new URLSearchParams();
+  if (range.from) params.set('from', range.from);
+  if (range.to) params.set('to', range.to);
+  const query = params.toString();
+  const response = await send(`/api/custodian/summary${query ? `?${query}` : ''}`, {
+    method: 'GET',
+  });
+  return summaryResponseSchema.parse(await response.json());
 }

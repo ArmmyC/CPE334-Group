@@ -6,12 +6,19 @@ import { checkoutHandlers } from './checkout/routes.js';
 import { createCheckoutService } from './checkout/service.js';
 import { copyHandlers } from './copies/routes.js';
 import { createCopyService } from './copies/service.js';
+import { equipmentTypeHandlers } from './equipment-types/routes.js';
+import { createEquipmentTypeService } from './equipment-types/service.js';
 import { catalogHandlers } from './catalog/routes.js';
 import { createCatalogService } from './catalog/service.js';
 import type { AppDependencies } from './dependencies.js';
+import { historyViewHandlers } from './history/routes.js';
+import { createLoanHistoryService, loanHistoryHandlers } from './loans/history.js';
+import { createHistoryViewService } from './history/view.js';
 import { healthHandler, readyHandler } from './health.js';
 import { loanHandlers } from './loans/routes.js';
 import { createLoanService } from './loans/service.js';
+import { summaryHandlers } from './summary/routes.js';
+import { createSummaryService } from './summary/service.js';
 import { requestHandlers } from './requests/routes.js';
 import { createRequestService } from './requests/service.js';
 
@@ -39,12 +46,24 @@ export function buildRoutes(deps: AppDependencies): RouteDefinition[] {
   const checkout = checkoutHandlers({
     checkout: createCheckoutService({ prisma: deps.prisma, clock: deps.clock }),
   });
+  const summary = summaryHandlers({
+    summary: createSummaryService({ prisma: deps.prisma, clock: deps.clock }),
+  });
   const loans = loanHandlers({
     loans: createLoanService({ prisma: deps.prisma, clock: deps.clock }),
   });
 
   const copies = copyHandlers({ copies: createCopyService(deps) });
   const catalog = catalogHandlers({ catalog: createCatalogService(deps) });
+  const loanHistory = loanHistoryHandlers({
+    history: createLoanHistoryService({ prisma: deps.prisma, clock: deps.clock }),
+  });
+  const history = historyViewHandlers({
+    history: createHistoryViewService({ prisma: deps.prisma }),
+  });
+  const equipmentTypes = equipmentTypeHandlers({
+    types: createEquipmentTypeService({ prisma: deps.prisma }),
+  });
 
   return [
     {
@@ -84,6 +103,12 @@ export function buildRoutes(deps: AppDependencies): RouteDefinition[] {
       handler: loans.returnLoan,
     },
     {
+      method: 'post',
+      path: '/api/custodian/loans/:id/renew',
+      access: 'CUSTODIAN',
+      handler: loans.renewLoan,
+    },
+    {
       method: 'get',
       path: '/api/custodian/requests',
       access: 'CUSTODIAN',
@@ -108,11 +133,43 @@ export function buildRoutes(deps: AppDependencies): RouteDefinition[] {
       handler: checkout.reject,
     },
     { method: 'get', path: '/api/custodian/copies', access: 'CUSTODIAN', handler: copies.list },
+    { method: 'post', path: '/api/custodian/copies', access: 'CUSTODIAN', handler: copies.create },
     {
       method: 'patch',
       path: '/api/custodian/copies/:id',
       access: 'CUSTODIAN',
       handler: copies.changeStatus,
+    },
+    { method: 'get', path: '/api/custodian/history', access: 'CUSTODIAN', handler: history.list },
+    {
+      method: 'get',
+      path: '/api/custodian/equipment-types',
+      access: 'CUSTODIAN',
+      handler: equipmentTypes.list,
+    },
+    {
+      method: 'post',
+      path: '/api/custodian/equipment-types',
+      access: 'CUSTODIAN',
+      handler: equipmentTypes.create,
+    },
+    {
+      method: 'patch',
+      path: '/api/custodian/equipment-types/:id',
+      access: 'CUSTODIAN',
+      handler: equipmentTypes.update,
+    },
+    {
+      method: 'get',
+      path: '/api/custodian/copies/:id/loans',
+      access: 'CUSTODIAN',
+      handler: loanHistory.forCopy,
+    },
+    {
+      method: 'get',
+      path: '/api/custodian/borrowers/:id/loans',
+      access: 'CUSTODIAN',
+      handler: loanHistory.forBorrower,
     },
     { method: 'get', path: '/api/equipment-types', access: 'BORROWER', handler: catalog.list },
     {
@@ -121,5 +178,6 @@ export function buildRoutes(deps: AppDependencies): RouteDefinition[] {
       access: 'BORROWER',
       handler: catalog.detail,
     },
+    { method: 'get', path: '/api/custodian/summary', access: 'CUSTODIAN', handler: summary.get },
   ];
 }

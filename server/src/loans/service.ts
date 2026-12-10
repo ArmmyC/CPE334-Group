@@ -1,8 +1,16 @@
 import type { PrismaClient } from '@prisma/client';
-import type { CustodianLoan, Loan, ReturnLoanBody, ReturnLoanResult } from '@cpe334-group/shared';
+import type {
+  CustodianLoan,
+  Loan,
+  RenewLoanResult,
+  ReturnLoanBody,
+  ReturnLoanResult,
+} from '@cpe334-group/shared';
 import type { Clock } from '../clock.js';
 import { HttpError } from '../http/errors.js';
 import { recordStatusChange } from '../history/service.js';
+import { addDays } from './due-date.js';
+import { bangkokToday, isOverdue } from './overdue.js';
 
 // SDS 2.5: the transaction waits up to 5 seconds for a pool connection and runs up to 10.
 const TRANSACTION_OPTIONS = { maxWait: 5000, timeout: 10000 };
@@ -12,6 +20,7 @@ const TRANSACTION_OPTIONS = { maxWait: 5000, timeout: 10000 };
 export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clock: Clock }) {
   return {
     async listOwn(borrowerId: number): Promise<Loan[]> {
+      const now = clock.now();
       const rows = await prisma.loan.findMany({
         where: { borrowerId },
         include: { copy: { include: { equipmentType: true } } },
@@ -25,22 +34,42 @@ export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clo
         // The due date is a calendar date (SDS 8), stored with no time.
         dueDate: row.dueDate.toISOString().slice(0, 10),
         status: row.status,
+        overdue: row.status === 'ACTIVE' && isOverdue(row.dueDate, now),
       }));
     },
 
     // F-05 (contract section 1.3). One query: the lab filter is part of the where clause, so a
     // loan in a lab the custodian is not assigned to (BR-15) is never read. A custodian with no
     // assignment matches nothing and gets an empty list.
-    async listActiveForCustodian(custodianId: number): Promise<CustodianLoan[]> {
+    // F-10: the overdue filter is part of the query, and the clock is read once so that the filter
+    // and the overdue fields agree.
+    async listActiveForCustodian(
+      custodianId: number,
+      {
+        overdueOnly,
+        labId,
+        borrowerId,
+      }: { overdueOnly: boolean; labId?: number; borrowerId?: number },
+    ): Promise<CustodianLoan[]> {
+      const now = clock.now();
       const rows = await prisma.loan.findMany({
         where: {
           status: 'ACTIVE',
-          copy: { equipmentType: { lab: { assignments: { some: { custodianId } } } } },
+          ...(overdueOnly && { dueDate: { lt: bangkokToday(now) } }),
+          ...(borrowerId && { borrowerId }),
+          // F-17: the lab filter sits next to the assigned-lab scope, so it can only narrow it.
+          copy: {
+            equipmentType: {
+              lab: { assignments: { some: { custodianId } } },
+              ...(labId && { labId }),
+            },
+          },
         },
         select: {
           id: true,
           checkedOutAt: true,
           dueDate: true,
+          renewedAt: true,
           borrower: { select: { id: true, name: true } },
           copy: {
             select: {
@@ -62,6 +91,8 @@ export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clo
         checkedOutAt: row.checkedOutAt.toISOString(),
         dueDate: row.dueDate.toISOString().slice(0, 10),
         status: 'ACTIVE',
+        overdue: isOverdue(row.dueDate, now),
+        renewed: row.renewedAt !== null,
       }));
     },
 
@@ -130,6 +161,70 @@ export function createLoanService({ prisma, clock }: { prisma: PrismaClient; clo
           status: 'RETURNED' as const,
           returnedAt: now.toISOString(),
           copy: { id: found.copyId, assetTag: found.copy.assetTag, status: copyStatus },
+        };
+      }, TRANSACTION_OPTIONS);
+    },
+
+    // F-16 (contract section 1.3). Scope check, state checks in a fixed order, then a conditional
+    // update that lets only one of several parallel renewals win (BR-14), and one history row.
+    // The clock is read once, so the overdue check, renewed_at and the history row agree.
+    async renewLoan(custodianId: number, loanId: number): Promise<RenewLoanResult> {
+      const now = clock.now();
+      return prisma.$transaction(async (tx) => {
+        const found = await tx.loan.findFirst({
+          where: {
+            id: loanId,
+            copy: { equipmentType: { lab: { assignments: { some: { custodianId } } } } },
+          },
+          include: { copy: { include: { equipmentType: true } } },
+        });
+        if (!found) {
+          throw new HttpError(404, 'NOT_FOUND', 'This loan could not be found.');
+        }
+        if (found.status !== 'ACTIVE') {
+          throw new HttpError(409, 'INVALID_STATUS', 'Only an active loan can be renewed.');
+        }
+        if (found.renewedAt !== null) {
+          throw new HttpError(409, 'ALREADY_RENEWED', 'This loan was already renewed.');
+        }
+        if (isOverdue(found.dueDate, now)) {
+          throw new HttpError(409, 'LOAN_OVERDUE', 'An overdue loan cannot be renewed.');
+        }
+
+        const dueDate = addDays(found.dueDate, found.copy.equipmentType.loanPeriodDays);
+        const updated = await tx.loan.updateMany({
+          where: { id: loanId, status: 'ACTIVE', renewedAt: null, dueDate: found.dueDate },
+          data: { dueDate, renewedAt: now },
+        });
+        if (updated.count === 0) {
+          // Another transaction changed the loan after the checks. A return that won leaves it
+          // no longer Active, and only a renewal that won gives ALREADY_RENEWED.
+          const current = await tx.loan.findUniqueOrThrow({
+            where: { id: loanId },
+            select: { status: true },
+          });
+          if (current.status !== 'ACTIVE') {
+            throw new HttpError(409, 'INVALID_STATUS', 'Only an active loan can be renewed.');
+          }
+          throw new HttpError(409, 'ALREADY_RENEWED', 'This loan was already renewed.');
+        }
+
+        await recordStatusChange(
+          tx,
+          { now: () => now },
+          {
+            entityType: 'LOAN',
+            entityId: loanId,
+            actorId: custodianId,
+            oldStatus: 'ACTIVE',
+            newStatus: 'ACTIVE',
+          },
+        );
+
+        return {
+          id: loanId,
+          dueDate: dueDate.toISOString().slice(0, 10),
+          renewedAt: now.toISOString(),
         };
       }, TRANSACTION_OPTIONS);
     },

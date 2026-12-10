@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from './auth';
 import type { BorrowRequest, Loan } from '@cpe334-group/shared';
+import { OverdueBadge } from './OverdueBadge';
 import { ApiRequestError, cancelRequest, fetchMyLoans, fetchMyRequests } from './api';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -29,6 +31,7 @@ export function MyRequestsPage() {
   const [attempt, setAttempt] = useState(0);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const { recheck } = useAuth();
 
   useEffect(() => {
     let active = true;
@@ -37,13 +40,15 @@ export function MyRequestsPage() {
       .then(([requests, loans]) => {
         if (active) setLists({ requests, loans });
       })
-      .catch(() => {
-        if (active) setLoadFailed(true);
+      .catch((error: unknown) => {
+        if (!active) return;
+        if (error instanceof ApiRequestError && error.status === 401) recheck();
+        setLoadFailed(true);
       });
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, recheck]);
 
   async function handleCancel(id: number) {
     setActionMessage(null);
@@ -52,6 +57,7 @@ export function MyRequestsPage() {
       await cancelRequest(id);
       setAttempt((count) => count + 1);
     } catch (error) {
+      if (error instanceof ApiRequestError && error.status === 401) recheck();
       setActionMessage(
         error instanceof ApiRequestError ? error.message : 'Could not reach the server.',
       );
@@ -166,7 +172,10 @@ export function MyRequestsPage() {
                   <td>{loan.equipmentType.name}</td>
                   <td>{loan.assetTag}</td>
                   <td>{formatDateTime(loan.checkedOutAt)}</td>
-                  <td>{loan.dueDate}</td>
+                  <td>
+                    {loan.dueDate}
+                    {loan.overdue && <OverdueBadge />}
+                  </td>
                   <td>{STATUS_LABEL[loan.status] ?? loan.status}</td>
                 </tr>
               ))}

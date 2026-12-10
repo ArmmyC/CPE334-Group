@@ -12,6 +12,8 @@ Issue: #2
 | 0.2 | 2026-11-07 | @ArmmyC | Section 3 records the contract Issues so far: #12 for SR-03 and #14 for F-01, SR-01, and SR-02. |
 | 0.3 | 2026-11-07 | @ArmmyC | Section 3 records #16 as the contract Issue for F-03. |
 | 0.4 | 2026-11-29 | @Bank848 | CR-L7-01: SR-03 loan periods are 1 to 14 days. |
+| 0.5 | 2026-12-03 | @Bank848 | Section 4: status of every feature at final delivery, from the test run on the candidate commit. |
+| 0.6 | 2026-12-05 | @Bank848 | Section 4 rebuilt from one run on the merged `sprint-3` head `80458e8` (PRs #99 to #105 merged), replacing the counts from the local candidate. The Executed tests column now counts each test once; before it counted every feature citation in a title, so most rows were roughly double. |
 
 ## How to read this inventory
 
@@ -104,3 +106,29 @@ These scope changes were agreed in the SRS reviews and are reflected above.
 | --- | --- |
 | Contingency, not an approved change: if Sprint 1 runs short, F-07 is the first feature to move to Sprint 2, as discussed in the PR #6 review. The sprint plan (#4) records this. | Moving it would need an SRS change to FR-17 and D-11 reviewed by both members, and AC-F07-01 and AC-F07-02 would move to Sprint 2. |
 | Q-05 in the SRS: is lab-scoped custodian access an acceptable reading of "authorized inventory"? Waits for the TA. | If the TA says no, BR-15 and SR-01 change, and F-04, F-05, and F-06 lose the assigned-lab check. |
+
+## 4. Status at final delivery
+
+Counts are executed automated tests whose full title (describe plus test name) cites the feature, one count per test however many times the title cites it, from one run on the merged `sprint-3` head `80458e8` (PRs #99 to #105 merged; 3 shared, 354 server, 164 client, 11 end-to-end tests, none failed or skipped). Run date 2026-12-05. Deployment of the final release is recorded separately in the delivery report; this table does not claim it.
+
+| ID | Feature | Executed tests | Failed | Status |
+| --- | --- | --- | --- | --- |
+| F-01 | Sign-in, session, and current user | 37 | 0 | Done on sprint-3, tests pass |
+| F-02 | Equipment catalog | 16 | 0 | Done on sprint-3, tests pass |
+| F-03 | Borrow requests | 26 | 0 | Done on sprint-3, tests pass |
+| F-04 | Custodian checkout | 37 | 0 | Done on sprint-3, tests pass |
+| F-05 | Active loan list | 11 | 0 | Done on sprint-3, tests pass |
+| F-06 | Copy maintenance status | 7 | 0 | Done on sprint-3, tests pass |
+| F-07 | Status history recording | 17 | 0 | Done on sprint-3, tests pass |
+| F-08 | Request rejection | 14 | 0 | Done on sprint-3, tests pass |
+| F-09 | Loan return | 12 | 0 | Done on sprint-3, tests pass |
+| F-10 | Overdue status | 17 | 0 | Done on sprint-3, tests pass |
+| F-11 | Borrowing limits | 7 | 0 | Done on sprint-3, tests pass |
+| F-12 | Equipment type management | 21 | 0 | Done on sprint-3, tests pass |
+| F-13 | Copy inventory management | 19 | 0 | Done on sprint-3, tests pass |
+| F-14 | Status history view | 16 | 0 | Done on sprint-3, tests pass |
+| F-15 | Login rate limit | 10 | 0 | Done on sprint-3, tests pass |
+| F-16 | Loan renewal | 22 | 0 | Done on sprint-3, tests pass |
+| F-17 | Search and filter | 14 | 0 | Done on sprint-3, tests pass |
+| F-18 | Copy and borrower loan history | 22 | 0 | Done on sprint-3, tests pass |
+| F-19 | Inventory summary | 17 | 0 | Done on sprint-3, tests pass |

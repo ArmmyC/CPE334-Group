@@ -10,6 +10,7 @@ import type { Clock } from '../clock.js';
 import { HttpError } from '../http/errors.js';
 import { recordStatusChange } from '../history/service.js';
 import { dueDateFor } from '../loans/due-date.js';
+import { assertBelowLoanLimit, assertNoOverdueLoan } from '../loans/limits.js';
 
 // SDS 2.5: the transaction waits up to 5 seconds for a pool connection and runs up to 10.
 const TRANSACTION_OPTIONS = { maxWait: 5000, timeout: 10000 };
@@ -53,9 +54,20 @@ const requestInclude = {
 // chosen, and checkout. Checkout runs the SDS 2.5 transaction and calls the F-07 recorder in it.
 export function createCheckoutService({ prisma, clock }: { prisma: PrismaClient; clock: Clock }) {
   return {
-    async listPending(custodianId: number): Promise<PendingRequest[]> {
+    // F-17: the lab and borrower filters narrow the list after the assigned-lab scope (BR-15).
+    async listPending(
+      custodianId: number,
+      filters: { labId?: number; borrowerId?: number } = {},
+    ): Promise<PendingRequest[]> {
       const rows = await prisma.borrowRequest.findMany({
-        where: { status: 'PENDING', equipmentType: inAssignedLab(custodianId) },
+        where: {
+          status: 'PENDING',
+          equipmentType: {
+            ...inAssignedLab(custodianId),
+            ...(filters.labId ? { labId: filters.labId } : {}),
+          },
+          ...(filters.borrowerId ? { borrowerId: filters.borrowerId } : {}),
+        },
         include: requestInclude,
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       });
@@ -154,6 +166,11 @@ export function createCheckoutService({ prisma, clock }: { prisma: PrismaClient;
           if (fulfilled.count === 0) {
             throw invalidStatus();
           }
+
+          // F-11: BR-11, then BR-10. A refusal rolls the update above back, so the request
+          // stays Pending.
+          await assertNoOverdueLoan(tx, found.borrowerId, now);
+          await assertBelowLoanLimit(tx, found.borrowerId, { countPending: false });
 
           // Step 3: the copy within the custodian's labs, of the request's type and lab (BR-02).
           const copy = await tx.copy.findFirst({

@@ -6,6 +6,10 @@ import { AuthProvider, ROLE_LABEL, homePath, useAuth } from './auth';
 import { CatalogPage } from './CatalogPage';
 import { EquipmentDetailPage } from './EquipmentDetailPage';
 import { CopiesPage } from './CopiesPage';
+import { HistoryPage } from './HistoryPage';
+import { EquipmentTypesPage } from './EquipmentTypesPage';
+import { LoanHistoryPage } from './LoanHistoryPage';
+import { SummaryPage } from './SummaryPage';
 import { LoginPage } from './LoginPage';
 import { MyRequestsPage } from './MyRequestsPage';
 import { PendingRequestsPage } from './PendingRequestsPage';
@@ -58,6 +62,15 @@ function Header() {
               </Link>
               <Link className="nav-link text-white" to="/custodian/copies">
                 Copies
+              </Link>
+              <Link className="nav-link text-white" to="/custodian/history">
+                History
+              </Link>
+              <Link className="nav-link text-white" to="/custodian/types">
+                Equipment types
+              </Link>
+              <Link className="nav-link text-white" to="/custodian/summary">
+                Summary
               </Link>
             </div>
           )}
@@ -161,6 +174,46 @@ function Content() {
         element={
           <RequireRole role="CUSTODIAN">
             <CopiesPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/custodian/copies/:id/loans"
+        element={
+          <RequireRole role="CUSTODIAN">
+            <LoanHistoryPage kind="copy" />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/custodian/borrowers/:id/loans"
+        element={
+          <RequireRole role="CUSTODIAN">
+            <LoanHistoryPage kind="borrower" />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/custodian/history"
+        element={
+          <RequireRole role="CUSTODIAN">
+            <HistoryPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/custodian/types"
+        element={
+          <RequireRole role="CUSTODIAN">
+            <EquipmentTypesPage />
+          </RequireRole>
+        }
+      />
+      <Route
+        path="/custodian/summary"
+        element={
+          <RequireRole role="CUSTODIAN">
+            <SummaryPage />
           </RequireRole>
         }
       />

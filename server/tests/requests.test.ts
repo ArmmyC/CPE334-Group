@@ -198,27 +198,42 @@ describe('TEST-F03-04 borrower sees own requests and loans (AC-F03-04, FR-07, BR
     const loans = await list(app, cookie, '/api/loans');
 
     expect(requests.status).toBe(200);
-    expect(requests.body.map((item: { id: number }) => item.id)).toEqual([
+    expect(requests.body.items.map((item: { id: number }) => item.id)).toEqual([
       loanRequest.id,
       newer.id,
       older.id,
     ]);
-    expect(requests.body[2]).toMatchObject({
+    expect(requests.body.items[2]).toMatchObject({
       status: 'CANCELLED',
       purpose: 'Older',
       equipmentType: { id: cancelledType.id },
       lab: { name: lab.name },
     });
-    expect(requests.body[2].createdAt).toBeDefined();
-    expect(requests.body[2].decidedAt).toBeNull();
+    expect(requests.body.items[2].createdAt).toBeDefined();
+    expect(requests.body.items[2].decidedAt).toBeNull();
     expect(loans.status).toBe(200);
-    expect(loans.body).toHaveLength(1);
-    expect(loans.body[0]).toMatchObject({
+    expect(loans.body.items).toHaveLength(1);
+    expect(loans.body.items[0]).toMatchObject({
       assetTag: 'LOAN-0001',
       dueDate: '2026-11-13',
       status: 'ACTIVE',
       equipmentType: { id: loanType.id },
     });
+  });
+});
+
+describe('TEST-F03-04 empty lists keep the { items } envelope (AC-F03-04, SDS 5.1)', () => {
+  it('returns { items: [] } for a borrower with no requests and no loans', async () => {
+    const app = createTestApp();
+    const { cookie } = await signIn(app, 'BORROWER');
+
+    const requests = await list(app, cookie, '/api/requests');
+    const loans = await list(app, cookie, '/api/loans');
+
+    expect(requests.status).toBe(200);
+    expect(requests.body).toEqual({ items: [] });
+    expect(loans.status).toBe(200);
+    expect(loans.body).toEqual({ items: [] });
   });
 });
 

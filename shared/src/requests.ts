@@ -45,9 +45,15 @@ export const loanSchema = z.object({
   checkedOutAt: z.string(),
   dueDate: z.string(),
   status: z.enum(['ACTIVE', 'RETURNED']),
+  // F-10: calculated when read from the due date, never stored (BR-09).
+  overdue: z.boolean(),
 });
 
 export type Loan = z.infer<typeof loanSchema>;
+
+// GET /api/requests and GET /api/loans return { items } like the other list endpoints (SDS 5.1).
+export const borrowRequestListSchema = z.object({ items: z.array(borrowRequestSchema) });
+export const loanListSchema = z.object({ items: z.array(loanSchema) });
 
 // F-08 reject a request (SDS 5.2). The reason is required, 1 to 500 characters after trimming.
 export const rejectionReasonMaxLength = 500;
